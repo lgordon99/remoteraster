@@ -1,0 +1,16 @@
+[general]
+name=RemoteRaster
+qgisMinimumVersion=3.22
+qgisMaximumVersion=4.99
+version=0.1.0
+author=Lucia Gordon
+email=luciagordon@g.harvard.edu
+description=Show large rasters stored on a Slurm cluster without downloading them
+about=RemoteRaster connects QGIS to a Slurm cluster over SSH and shows TIFFs that live there as tile layers rendered on the cluster, next to the data, so only screen-sized images cross the network. TIFFs that aren't cloud-optimized get a COG copy on the cluster; several TIFFs, or zip files of TIFFs, can be merged into one mosaic. No data values can be chosen from low-resolution previews. Needs SSH access to a Slurm cluster (login with keys, passwords and two-factor codes is supported).
+tracker=https://github.com/lgordon99/remoteraster/issues
+repository=https://github.com/lgordon99/remoteraster
+homepage=https://github.com/lgordon99/remoteraster
+category=Raster
+icon=icon.svg
+experimental=True
+tags=raster,remote,cluster,hpc,slurm,ssh,cog,tiles,mosaic

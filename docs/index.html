@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RemoteRaster — Rasters on your Slurm cluster, in QGIS</title>
+  <meta name="description" content="RemoteRaster is a QGIS plugin that shows large rasters stored on a Slurm cluster without downloading them: display tiles are rendered on the cluster, next to the data.">
+  <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css?v=1">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="site-bg" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="#top">
+        <img src="assets/img/icon.svg" width="64" height="64" alt="">
+        <span class="brand-name">RemoteRaster</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Open menu">Menu</button>
+      <div class="nav-panel" id="nav-panel">
+        <ul class="nav-links">
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#start">Get started</a></li>
+          <li><a href="#nodata">No data</a></li>
+          <li><a href="#details">Details</a></li>
+        </ul>
+        <a class="nav-github" href="https://github.com/lgordon99/remoteraster" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-stage">
+        <div class="hero-inner">
+          <span class="status-chip">Experimental · v0.1.0</span>
+          <h1 class="hero-brand">RemoteRaster</h1>
+          <p class="hero-subhead">Large rasters on your Slurm cluster, in QGIS, without downloading them.</p>
+          <p class="hero-text">Log in to your cluster from QGIS, browse its folders, and add TIFFs to the map. Display tiles are rendered on the cluster, next to the data, so only screen-sized images cross the network.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#start">Get started</a>
+            <a class="btn btn-ghost" href="https://github.com/lgordon99/remoteraster/archive/main.zip" rel="noopener"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>Download ZIP</a>
+          </div>
+        </div>
+
+        <figure class="stream-demo" aria-label="A large raster on the cluster is cut into small display tiles, which travel over SSH to the QGIS map.">
+          <div class="stream-panel stream-cluster">
+            <div class="stream-label">Cluster</div>
+            <div class="raster" aria-hidden="true">
+              <div class="raster-grid">
+                <span></span><span></span><span></span><span></span>
+                <span></span><span class="is-sent s1"></span><span class="is-sent s2"></span><span></span>
+                <span></span><span class="is-sent s3"></span><span class="is-sent s4"></span><span></span>
+                <span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <p class="stream-caption">orthomosaic.tif <span>48 GB</span></p>
+          </div>
+
+          <div class="stream-link" aria-hidden="true">
+            <span class="packet p1"></span><span class="packet p2"></span><span class="packet p3"></span><span class="packet p4"></span>
+            <span class="stream-link-label">~30 KB tiles<br>over SSH</span>
+          </div>
+
+          <div class="stream-panel stream-qgis">
+            <div class="stream-label">QGIS</div>
+            <div class="map-window" aria-hidden="true">
+              <div class="map-bar"><i></i><i></i><i></i></div>
+              <div class="map-tiles">
+                <span class="tile t1"></span><span class="tile t2"></span>
+                <span class="tile t3"></span><span class="tile t4"></span>
+              </div>
+            </div>
+            <p class="stream-caption">orthomosaic <span>tile layer</span></p>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <section class="section" aria-labelledby="why-title">
+        <h2 id="why-title">Why</h2>
+        <p class="lede">Drone orthomosaics and satellite scenes are often tens of gigabytes and live on an institutional cluster. Copying them to a laptop is slow or impossible, and reading them in place over SSH means moving whole strips of pixels for every view.</p>
+        <div class="compare">
+          <div class="compare-card is-before">
+            <h3>Reading the TIFF over SSH</h3>
+            <p>A full-detail screen of an RGB orthomosaic is about <strong>15–20 MB</strong> of compressed image data, more when the TIFF has no tiles or overviews. Over a long-distance connection that can mean waiting tens of seconds for every pan or zoom.</p>
+          </div>
+          <div class="compare-card is-after">
+            <h3>Tiles rendered on the cluster</h3>
+            <p>RemoteRaster sends only the 256 × 256 display tiles QGIS asks for, as JPEG or PNG, typically <strong>20–40 KB each</strong>: about 1–6 MB for a full screen. The pixels never leave the cluster.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="features-title">
+        <h2 id="features-title">What it does</h2>
+        <div class="features">
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></div>
+            <h3>Tiles from next to the data</h3>
+            <p>A tile server runs as a Slurm job and renders Web Mercator tiles. QGIS shows them as an ordinary tile layer, with its own cache for places you've already seen.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><path d="M17 15l3 3-3 3"/></svg></div>
+            <h3>Cloud-optimized copies, made once</h3>
+            <p>TIFFs without tiles or overviews get a lossless COG copy in your working folder, one parallel job each. Every QGIS project reuses it until the original changes.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="11" height="11" rx="1"/><rect x="10" y="9" width="11" height="11" rx="1"/></svg></div>
+            <h3>Mosaics without copying pixels</h3>
+            <p>Merge many TIFFs, or the TIFFs inside zip files, into one layer. The mosaic is a small VRT. TIFFs that are already COGs are used where they are.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12h16M12 4v16" opacity=".5"/><path d="M4 4h8v8H4zM12 12h8v8h-8z" class="fill"/></svg></div>
+            <h3>No data you can see</h3>
+            <p>Preview each TIFF before anything is made. Click a pixel to see its values, and watch the matching fill turn into a checkerboard.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+            <h3>Your usual cluster login</h3>
+            <p>SSH keys, passwords and two-factor codes, through one connection that also carries the file streams and the tile tunnel.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 13l2 2 4-4"/></svg></div>
+            <h3>Projects that reopen</h3>
+            <p>Remote layers are saved in the QGIS project. Reopen it, log in, and they come back once the tile server is running.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="how" aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <p class="lede">The plugin starts a small gateway on your computer. It holds one SSH connection to the cluster, and everything goes through it.</p>
+
+        <ol class="flow" aria-label="Path of a tile request">
+          <li class="flow-step">
+            <span class="flow-where">Your computer</span>
+            <h3>QGIS</h3>
+            <p>Tile layers request <code>z/x/y</code> tiles for the current view.</p>
+          </li>
+          <li class="flow-step">
+            <span class="flow-where">Your computer</span>
+            <h3>Gateway</h3>
+            <p><code>127.0.0.1:9100</code>. Forwards tiles, streams files, runs jobs.</p>
+          </li>
+          <li class="flow-step">
+            <span class="flow-where">Cluster</span>
+            <h3>Login node</h3>
+            <p>One SSH connection. Jobs are submitted with Slurm.</p>
+          </li>
+          <li class="flow-step">
+            <span class="flow-where">Cluster</span>
+            <h3>Compute nodes</h3>
+            <p>The tile server reads the COG and renders each tile. Copies and mosaics are made in parallel jobs.</p>
+          </li>
+        </ol>
+
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">1</span>
+            <div>
+              <h3>Copies only where they help</h3>
+              <p>A TIFF stored as full-width rows without overviews would make the tile server read most of the file for a zoomed-out tile. Such TIFFs are copied once as cloud-optimized GeoTIFFs: 512 × 512 tiles, lossless DEFLATE, and overviews. Pixel values are unchanged.</p>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-num">2</span>
+            <div>
+              <h3>A tile server that keeps going</h3>
+              <p>The tile server is a 1-CPU Slurm job with an 8-hour limit. When it ends, the gateway starts a new one on the same local port, so the tile layers keep working. The panel shows the time it has left.</p>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-num">3</span>
+            <div>
+              <h3>Lossy only for display</h3>
+              <p>Fully covered tiles are sent as JPEG and tiles with no data as PNG with transparency. The copies on the cluster stay lossless, and a data layer gives the original pixels when you need them.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="start" aria-labelledby="start-title">
+        <h2 id="start-title">Get started</h2>
+        <div class="start-grid">
+          <div>
+            <h3>You need</h3>
+            <ul class="checklist">
+              <li>QGIS 3.22 or later (macOS, Linux or Windows)</li>
+              <li>SSH access to a Linux cluster with Slurm</li>
+              <li>Internet access on the login node, the first time only. RemoteRaster sets up its own Python there, in <code>~/.remoteraster_runtime</code>.</li>
+            </ul>
+            <p class="note">Nothing has to be installed by hand, on your computer or on the cluster.</p>
+          </div>
+          <div>
+            <h3>Install</h3>
+            <p>Until RemoteRaster is in the QGIS plugin repository, clone it into QGIS's plugin folder. On macOS:</p>
+            <pre class="code-block"><code>cd ~/Library/Application\ Support/QGIS/QGIS3/profiles/default/python/plugins
+git clone https://github.com/lgordon99/remoteraster.git</code></pre>
+            <p class="small">On Windows the folder is <code>%APPDATA%\QGIS\QGIS3\profiles\default\python\plugins</code>, and on Linux <code>~/.local/share/QGIS/QGIS3/profiles/default/python/plugins</code>. Then enable RemoteRaster under <em>Plugins → Manage and Install Plugins → Installed</em>.</p>
+          </div>
+        </div>
+
+        <ol class="howto">
+          <li><strong>Log in.</strong> Click the RemoteRaster toolbar button, enter your username and the cluster's login node (<code>host</code> or <code>host:port</code>), and answer any password or code prompts.</li>
+          <li><strong>Choose a working folder</strong> on the cluster, once. Copies and mosaics are kept there, so a scratch file system is a good choice.</li>
+          <li><strong>Add rasters.</strong> Browse to TIFFs or zip files of TIFFs. Keep them separate, or merge them into one mosaic. TIFFs without a no data value prompt you to choose one from a preview.</li>
+          <li><strong>Explore.</strong> Right-click a layer to zoom to it, set its no data value on the cluster, or add a data layer with the original pixels.</li>
+        </ol>
+      </section>
+
+      <section class="section" id="nodata" aria-labelledby="nodata-title">
+        <h2 id="nodata-title">No data, the way imagery means it</h2>
+        <p class="lede">Many orthomosaics fill the area around the image with 0 or 255 without saying so. RemoteRaster lets you choose each TIFF's value before its copy or mosaic is made, so overviews are built once and leave the fill out.</p>
+        <div class="nodata-grid">
+          <div class="pixel-rule" role="group" aria-label="Example with no data value 0">
+            <p class="pixel-rule-title">No data value: <code>0</code></p>
+            <div class="pixel-row">
+              <span class="swatch is-nodata" aria-hidden="true"></span>
+              <span><code>(0, 0, 0)</code> every band matches → <strong>no data</strong>, transparent</span>
+            </div>
+            <div class="pixel-row">
+              <span class="swatch" style="background: rgb(0, 12, 40)" aria-hidden="true"></span>
+              <span><code>(0, 12, 40)</code> only one band matches → <strong>data</strong>, a dark shadow</span>
+            </div>
+          </div>
+          <div>
+            <p>A pixel is no data only when <strong>every band</strong> equals the value, so dark shadows and bright roofs that touch 0 or 255 in one band stay visible.</p>
+            <p>In a mosaic, each TIFF keeps its own value, so TIFFs that overlap never mix bands. The mosaic's value is the most common one, and gaps between TIFFs get it too.</p>
+            <p>The preview window starts each TIFF at its declared value or at a fill it finds along the edges. Changing a mosaic's value later takes seconds.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="details" aria-labelledby="details-title">
+        <h2 id="details-title">Details</h2>
+        <div class="details">
+          <details>
+            <summary>Where files go on the cluster</summary>
+            <p>Everything goes in your working folder:</p>
+            <ul>
+              <li><code>cogs/&lt;hash&gt;_&lt;name&gt;.tif</code>: copies, named after their original's full path, so any project reuses them and names never collide. Each copy records its original's size and modification time, so a changed original is copied again.</li>
+              <li><code>mosaics/&lt;name&gt;.vrt</code>: mosaics, with a folder of one small wrapper VRT per TIFF.</li>
+              <li><code>.remoteraster/</code>: scripts and job files.</li>
+            </ul>
+            <p>Your original TIFFs and their folders are never modified.</p>
+          </details>
+          <details>
+            <summary>Jobs and resources</summary>
+            <p>Each copy is a Slurm job with 16 CPUs, 8 GB and a 2-hour limit. Copies run in parallel, and building overviews reads ahead of GDAL, which helps a lot on network file systems. Previews use 4 CPUs, and the tile server 1 CPU and 4 GB. Jobs go to the cluster's default partition. Disconnecting, unloading the plugin or quitting QGIS cancels them.</p>
+          </details>
+          <details>
+            <summary>Mosaics</summary>
+            <p>A mosaic is a GDAL VRT. Its TIFFs must share a CRS, band count and data type, and be north-up. It uses the finest resolution among them, and where TIFFs overlap, the later one in name order wins wherever it has data. Zoomed-out views read each TIFF's own overviews.</p>
+            <p>TIFFs that are already cloud-optimized and are plain files, or stored uncompressed in a zip, are used in place, so they must stay where they are. TIFFs in compressed zips are converted straight from the zip.</p>
+          </details>
+          <details>
+            <summary>How rasters are drawn</summary>
+            <p>Rasters with three or more bands are shown as RGB from bands 1–3, and others as band 1 with the gnuplot2 color map. Right-click a layer and choose <strong>Choose bands...</strong> to show other bands, such as 4, 3, 2 for false color. Rasters with four or more bands that aren't just RGB and alpha ask for their bands when they're added. Bands that aren't 8-bit are each stretched between their minimum and maximum. Each layer's maximum zoom matches the raster's resolution, and QGIS enlarges tiles beyond it.</p>
+          </details>
+          <details>
+            <summary>Security</summary>
+            <p>The gateway listens only on your own computer. File and tile URLs carry a secret token, and the tile server, whose port other cluster users could reach, only answers requests that carry it.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="next-title">
+        <h2 id="next-title">What's next</h2>
+        <ul class="roadmap">
+          <li><strong>Machines without a scheduler.</strong> Running the tile server and tasks directly over SSH, for lab workstations and cloud VMs.</li>
+          <li><strong>The QGIS plugin repository.</strong> Installing and updating from within QGIS.</li>
+          <li><strong>GeoLABEL.</strong> <a href="https://github.com/lgordon99/geolabel">GeoLABEL</a>, a QGIS plugin for active-learning labeling, will use RemoteRaster for its remote imagery.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <div class="footer-brand">
+          <img src="assets/img/icon.svg" width="64" height="64" alt="">
+          <strong>RemoteRaster</strong>
+        </div>
+        <p>QGIS plugin for viewing rasters on Slurm clusters. Author: Lucia Gordon.</p>
+      </div>
+      <div>
+        <p class="footer-heading"><strong>Cite</strong></p>
+        <p class="cite">Gordon, L. RemoteRaster: Viewing Large Rasters on Slurm Clusters in QGIS. <a href="https://github.com/lgordon99/remoteraster">github.com/lgordon99/remoteraster</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/main.js?v=1"></script>
+</body>
+</html>

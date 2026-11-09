@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 52 52">
+  <!-- Monitor -->
+  <rect x="6" y="6" width="52" height="42" rx="4" fill="#2c3642"/>
+  <rect x="10" y="10" width="44" height="34" rx="2" fill="#7a93ad"/>
+  <!-- Stand -->
+  <rect x="28" y="48" width="8" height="6" fill="#2c3642"/>
+  <rect x="18" y="54" width="28" height="4" rx="2" fill="#2c3642"/>
+  <!-- Cloud and tiles, centered on the screen (32, 27) -->
+  <g transform="translate(32 27) scale(0.9)">
+    <ellipse cx="-11" cy="1" rx="10" ry="9" fill="#ffffff"/>
+    <ellipse cx="11" cy="1" rx="10" ry="9" fill="#ffffff"/>
+    <ellipse cx="0" cy="-5" rx="11" ry="9" fill="#ffffff"/>
+    <ellipse cx="0" cy="3" rx="18" ry="9" fill="#ffffff"/>
+    <!-- 3x3 tiled raster: white base shows through as grid lines -->
+    <g transform="translate(-6.5 -6.5) scale(0.6)">
+      <rect width="22" height="22" rx="1" fill="#e8f3ed"/>
+      <rect x="1" y="1" width="6" height="6" fill="#2f7d5b"/>
+      <rect x="8" y="1" width="6" height="6" fill="#3f9a72"/>
+      <rect x="15" y="1" width="6" height="6" fill="#2f7d5b"/>
+      <rect x="1" y="8" width="6" height="6" fill="#3f9a72"/>
+      <rect x="8" y="8" width="6" height="6" fill="#2f7d5b"/>
+      <rect x="15" y="8" width="6" height="6" fill="#4aad82"/>
+      <rect x="1" y="15" width="6" height="6" fill="#2f7d5b"/>
+      <rect x="8" y="15" width="6" height="6" fill="#4aad82"/>
+      <rect x="15" y="15" width="6" height="6" fill="#3f9a72"/>
+    </g>
+  </g>
+</svg>
