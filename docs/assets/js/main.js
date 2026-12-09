@@ -19,6 +19,34 @@
     });
   }
 
+  // Tabs: each menu item shows only its section; any other address (the logo's #top, or none) shows the home page.
+  // Other in-page links, like the skip link's #main, leave the current tab as it is.
+  const pages = Array.from(document.querySelectorAll("[data-page]"));
+  const tabLinks = Array.from(document.querySelectorAll(".nav-links a"));
+
+  function showTab() {
+    const id = location.hash.slice(1);
+    const page = pages.find((section) => section.id === id);
+
+    if (id && id !== "top" && !page) {
+      return;
+    }
+
+    pages.forEach((section) => section.classList.toggle("is-current", section === page));
+    document.documentElement.classList.toggle("on-page", Boolean(page));
+    tabLinks.forEach((link) => {
+      if (page && link.getAttribute("href") === `#${page.id}`) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  showTab();
+  window.addEventListener("hashchange", showTab);
+
   // Copy buttons on code blocks and the citation
   const copyIcon =
     '<svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
@@ -78,7 +106,7 @@
   });
 
   // Cards fade in as they scroll into view
-  const reveal = document.querySelectorAll(".feature, .flow-step, .step");
+  const reveal = document.querySelectorAll(".feature, .flow-step, .step, .tile-diagram");
 
   if (!("IntersectionObserver" in window)) {
     reveal.forEach((el) => el.classList.add("is-visible"));

@@ -1,7 +1,7 @@
 """
 The plugin's local runtime for the SSH gateway (gateway/gateway.py): a standalone Python matching QGIS's version, uv, and a virtual environment with the
 gateway's packages, all in ~/.remoteraster_runtime; and starting and stopping the gateway process.
-Adapted from RemoteRaster's server.py, itself adapted from the python_manager, uv_manager and venv_manager of the QGIS plugins GeoAI & AI-Segmentation
+Adapted from GeoLABEL's server.py, itself adapted from the python_manager, uv_manager and venv_manager of the QGIS plugins GeoAI & AI-Segmentation
 (https://github.com/TerraLabAI/QGIS_AI-Segmentation).
 """
 
@@ -9,10 +9,13 @@ Adapted from RemoteRaster's server.py, itself adapted from the python_manager, u
 from qgis.core import Qgis, QgsBlockingNetworkRequest, QgsMessageLog
 from qgis.PyQt.QtCore import QUrl
 from qgis.PyQt.QtNetwork import QNetworkRequest
+import json
 import os
 import platform
 import requests
 import shutil
+import signal
+import socket
 import stat
 import subprocess
 import sys
@@ -32,13 +35,16 @@ UV_DIR = os.path.join(CACHE_DIR, 'uv')
 UV_VERSION = '0.10.6'
 UV_EXECUTABLE_PATH = os.path.join(UV_DIR, 'uv.exe') if sys.platform == 'win32' else os.path.join(UV_DIR, 'uv')
 VENV_DIR = os.path.join(CACHE_DIR, 'gateway_venv')
-PACKAGES = ['fastapi', 'uvicorn', 'paramiko', 'requests']
-INSTALL_VERSION = '1' # bump to reinstall the packages
+PACKAGES = ['fastapi>=0.150', 'uvicorn', 'paramiko', 'requests']
+INSTALL_VERSION = '2' # bump to reinstall the packages (2: FastAPI 0.150 or later, for the gateway's telemetry option)
 HOST = '127.0.0.1'
-GATEWAY_PORT = 9100
-TILE_PORT = 9101
+# The ports tried first: a port another program holds is skipped for the next one up (only RemoteRaster's own gateways are ever stopped)
+GATEWAY_PORT = 2000
+TILE_PORT = 3000
+PORT_TRIES = 20 # ports tried from each, so a machine where none can be listened on gets an error rather than a long search
 GATEWAY_LOG_PATH = os.path.join(CACHE_DIR, 'gateway.log') # the gateway's output (uvicorn's request log and any tracebacks), replaced at each start
 GATEWAY_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gateway')
+GATEWAY_RECORDS_DIR = os.path.join(CACHE_DIR, 'gateways') # <pid>.json for each running gateway, with its ports, so another QGIS can find it
 gateway_process = None
 
 # FUNCTIONS #
@@ -90,19 +96,39 @@ def download_url_to_temp(url, suffix, not_found_message):
         return False, error_msg
 
 def _safe_extract_tar(tar, dest_dir):
+    """
+    Extracts a tar archive, refusing members that would land outside dest_dir, and links that point outside it or to absolute paths. Links inside it
+    are allowed: the standalone Python's archive has about a thousand (e.g. bin/2to3 → 2to3-3.10, share/terminfo/1/1178 → ../a/adm1178).
+    The checks are done here rather than by tarfile's 'data' filter, whose early versions (in some security updates of Python 3.8-3.11) resolved
+    a link's target from the wrong folder and so refused the terminfo links as pointing outside the destination.
+    """
+
     dest_dir = os.path.realpath(dest_dir)
-    use_filter = sys.version_info >= (3, 12)
+
+    def inside(path):
+        return path == dest_dir or path.startswith(dest_dir + os.sep)
 
     for member in tar.getmembers():
         member_path = os.path.realpath(os.path.join(dest_dir, member.name))
 
-        if not member_path.startswith(dest_dir + os.sep) and member_path != dest_dir:
+        if not inside(member_path):
             raise ValueError(f'Attempted path traversal in tar archive: {member.name}')
-        if not use_filter and (member.issym() or member.islnk()):
-            raise ValueError(f'Refusing symlink/hardlink in tar archive: {member.name}')
 
-        if use_filter:
-            tar.extract(member, dest_dir, filter='data')
+        if member.issym() or member.islnk():
+            if os.path.isabs(member.linkname):
+                raise ValueError(f'Refusing a link to an absolute path in tar archive: {member.name} → {member.linkname}')
+
+            # a symbolic link's target is relative to its own folder; a hard link's to the archive's root
+            base = os.path.dirname(os.path.join(dest_dir, member.name)) if member.issym() else dest_dir
+
+            if not inside(os.path.realpath(os.path.join(base, member.linkname))):
+                raise ValueError(f'Refusing a link out of the archive in tar archive: {member.name} → {member.linkname}')
+
+        if member.isdev(): # device files have no place in a Python install
+            raise ValueError(f'Refusing a device file in tar archive: {member.name}')
+
+        if hasattr(tarfile, 'fully_trusted_filter'): # checked above; without a filter, Python 3.14 applies 'data' by default
+            tar.extract(member, dest_dir, filter='fully_trusted')
         else:
             tar.extract(member, dest_dir)
 
@@ -376,7 +402,8 @@ def environment_ready():
     except OSError:
         return False
 
-    result = subprocess.run([venv_python(), '-c', f'import {", ".join(PACKAGES)}'], capture_output=True, text=True, timeout=600, env=_get_clean_env(), **_get_subprocess_kwargs())
+    modules = [package.split('>')[0].split('=')[0].split('<')[0] for package in PACKAGES] # 'fastapi>=0.150' imports as fastapi
+    result = subprocess.run([venv_python(), '-c', f'import {", ".join(modules)}'], capture_output=True, text=True, timeout=600, env=_get_clean_env(), **_get_subprocess_kwargs())
 
     return result.returncode == 0
 
@@ -411,39 +438,66 @@ def install_environment(progress_callback):
 
     return True, 'Gateway environment ready'
 
+gateway_port = GATEWAY_PORT # the ports in use, chosen by start_gateway
+tile_port = TILE_PORT
+hosted_url = None # the address of RemoteRaster's gateway when another plugin's gateway hosts it (e.g. GeoLABEL's); None: its own, at gateway_port
+token = '' # the gateway's secret: in file and tile URLs, and sent with every other request (client.py); set by the plugin
+
 def gateway_running():
     return gateway_process is not None and gateway_process.poll() is None
 
 def start_gateway(token):
-    """Starts the gateway (uvicorn) and waits until it answers. Returns (ok, message)."""
+    """Starts the gateway (uvicorn) on the first free port from GATEWAY_PORT, with the first free tile port from TILE_PORT, and waits until it answers. Returns (ok, message)."""
 
-    global gateway_process
+    global gateway_process, gateway_port, tile_port
 
     if gateway_running():
         return True, 'The gateway is already running'
 
-    try: # one left by an earlier QGIS (e.g. one that crashed) holds the port, with a token this QGIS doesn't know (tokens are never saved): stopped
-        if 'RemoteRaster' in requests.get(f'http://{HOST}:{GATEWAY_PORT}/', timeout=2).json().get('status', ''):
-            log('Stopping a gateway left running by an earlier QGIS')
-            requests.post(f'http://{HOST}:{GATEWAY_PORT}/shutdown', timeout=5)
-            deadline = time.time() + 40 # its shutdown cancels its jobs over SSH first
+    # Another QGIS's gateway has a token this one doesn't know (tokens are never saved). One still in use there (its QGIS open, logged in) is left
+    # alone, since stopping it would cancel its jobs, and two gateways would cancel each other's jobs by name: this QGIS waits until it's logged out or
+    # closed. Any other (e.g. left by a QGIS that crashed, or not logged in) is stopped, freeing its ports. They're found from their records
+    for record in _gateway_records():
+        port = record.get('port')
 
-            while time.time() < deadline:
-                try:
-                    requests.get(f'http://{HOST}:{GATEWAY_PORT}/', timeout=1)
-                except requests.ConnectionError: # the port is free
-                    break
+        try:
+            other = requests.get(f'http://{HOST}:{port}/', timeout=2).json()
+        except Exception:
+            other = {}
 
-                time.sleep(0.5)
-            else:
-                return False, f'A gateway left running by an earlier QGIS holds port {GATEWAY_PORT} and did not stop'
-    except Exception:
-        pass
+        if not isinstance(other, dict) or 'RemoteRaster' not in str(other.get('status', '')): # gone, or its process ID now belongs to another program
+            _remove_gateway_record(record['pid'])
+            continue
 
-    command = [venv_python(), '-m', 'uvicorn', 'gateway:app', '--host', HOST, '--port', str(GATEWAY_PORT),
+        if other.get('qgis_open') and other.get('logged_in'):
+            return False, 'RemoteRaster is in use in another QGIS window. Disconnect there, or close that QGIS, to use it here.'
+
+        log(f'Stopping a gateway on port {port} not in use by another QGIS')
+
+        try:
+            requests.post(f'http://{HOST}:{port}/shutdown', timeout=5)
+        except requests.RequestException:
+            pass
+
+        deadline = time.time() + 40 # its shutdown cancels its jobs over SSH first
+
+        while time.time() < deadline and _alive(record['pid']):
+            time.sleep(0.5)
+
+        _remove_gateway_record(record['pid'])
+
+    free_gateway_port, free_tile_port = _first_free_port(GATEWAY_PORT), _first_free_port(TILE_PORT)
+
+    if free_gateway_port is None or free_tile_port is None:
+        first = GATEWAY_PORT if free_gateway_port is None else TILE_PORT
+        return False, f'Ports {first} to {first + PORT_TRIES - 1} are all in use by other programs'
+
+    gateway_port, tile_port = free_gateway_port, free_tile_port
+
+    command = [venv_python(), '-m', 'uvicorn', 'gateway:app', '--host', HOST, '--port', str(gateway_port),
                '--timeout-graceful-shutdown', '2'] # its shutdown handler cancels the jobs; without a limit uvicorn waits for open streams and is killed first
-    env = {**_get_clean_env(), 'RR_TOKEN': token, 'RR_TILE_PORT': str(TILE_PORT)}
-    log(f'Starting the gateway: {" ".join(command)} (cwd={GATEWAY_DIR})')
+    env = {**_get_clean_env(), 'REMOTERASTER_TOKEN': token, 'REMOTERASTER_TILE_PORT': str(tile_port), 'REMOTERASTER_PARENT_PID': str(os.getpid())} # the gateway exits when QGIS does
+    log(f'Starting the gateway: {" ".join(command)} (cwd={GATEWAY_DIR}, tile port {tile_port})')
     with open(GATEWAY_LOG_PATH, 'wb') as log_file: # the child keeps its own copy of the handle
         gateway_process = subprocess.Popen(command, cwd=GATEWAY_DIR, env=env, stdout=log_file, stderr=subprocess.STDOUT, **_get_subprocess_kwargs())
     deadline = time.time() + 60
@@ -451,12 +505,14 @@ def start_gateway(token):
 
     while time.time() < deadline:
         if gateway_process.poll() is not None:
-            error = f'it exited with status {gateway_process.returncode}'
+            error = f'it exited with status {gateway_process.returncode} (see {GATEWAY_LOG_PATH})'
             break
 
         try:
-            if requests.get(f'http://{HOST}:{GATEWAY_PORT}/', timeout=2).ok:
-                return True, 'The gateway is running'
+            if requests.get(f'http://{HOST}:{gateway_port}/', timeout=2).ok:
+                _write_gateway_record(gateway_process.pid)
+
+                return True, f'The gateway is running on port {gateway_port}, with tiles on port {tile_port}'
         except Exception as e:
             error = str(e)
 
@@ -466,8 +522,185 @@ def start_gateway(token):
 
     return False, f'The gateway did not start: {error}'
 
+def _gateway_records():
+    """The records of running gateways (see GATEWAY_RECORDS_DIR); those of processes that have ended (e.g. a gateway that exited with its QGIS) are deleted."""
+
+    records = []
+
+    for name in os.listdir(GATEWAY_RECORDS_DIR) if os.path.isdir(GATEWAY_RECORDS_DIR) else []:
+        try:
+            with open(os.path.join(GATEWAY_RECORDS_DIR, name)) as f:
+                record = json.load(f)
+
+            pid = int(record['pid'])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+
+        if _alive(pid):
+            records.append(record)
+        else:
+            _remove_gateway_record(pid)
+
+    return records
+
+def _write_gateway_record(pid):
+    os.makedirs(GATEWAY_RECORDS_DIR, exist_ok=True)
+
+    with open(os.path.join(GATEWAY_RECORDS_DIR, f'{pid}.json'), 'w') as f:
+        json.dump({'pid': pid, 'port': gateway_port, 'tile_port': tile_port, 'qgis_pid': os.getpid()}, f)
+
+def _remove_gateway_record(pid):
+    try:
+        os.remove(os.path.join(GATEWAY_RECORDS_DIR, f'{pid}.json'))
+    except OSError:
+        pass
+
+def free_tile_port():
+    """A free local port for the tile tunnel of a gateway hosted by another plugin (its own gateway, if running, holds another)."""
+
+    return _first_free_port(TILE_PORT)
+
+def _first_free_port(first):
+    """The first port from `first` that can be listened on, after stopping any RemoteRaster gateway that holds it; ports other programs hold are skipped."""
+
+    for port in range(first, first + PORT_TRIES):
+        if _port_free(port):
+            return port
+
+        pids = _listening_pids(port)
+
+        if pids and all(_is_gateway(pid) for pid in pids): # e.g. one that didn't answer /shutdown, or one without a record (from before records)
+            try:
+                other = requests.get(f'http://{HOST}:{port}/', timeout=2).json()
+            except Exception:
+                other = {}
+
+            if isinstance(other, dict) and other.get('qgis_open') and other.get('logged_in'): # in use by another QGIS: its jobs would be cancelled
+                continue
+
+            log(f'Stopping a gateway that holds port {port}')
+            _stop_processes(pids)
+
+            if _port_free(port):
+                return port
+
+    return None
+
+def _port_free(port):
+    """Whether a local port can be listened on, tested the way the gateway listens (SO_REUSEADDR on POSIX, as uvicorn and socket.create_server set it)."""
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if sys.platform != 'win32': # on Windows it would allow taking a port in use
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+
+        try:
+            probe.bind((HOST, port))
+        except OSError:
+            return False
+
+    return True
+
+def _listening_pids(port):
+    """The IDs of the processes listening on a local port (empty if unknown)."""
+
+    pids = set()
+
+    try:
+        if sys.platform == 'win32':
+            out = subprocess.check_output(['netstat', '-ano', '-p', 'tcp'], text=True, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+
+            for line in out.splitlines():
+                parts = line.split()
+
+                if len(parts) >= 5 and parts[0].upper() == 'TCP' and parts[3].upper() == 'LISTENING' and parts[1].endswith(f':{port}'):
+                    pids.add(int(parts[-1]))
+        else:
+            try:
+                out = subprocess.check_output(['lsof', '-ti', f'tcp:{port}', '-sTCP:LISTEN'], text=True, stderr=subprocess.DEVNULL)
+            except FileNotFoundError: # Linux without lsof
+                out = subprocess.check_output(['fuser', f'{port}/tcp'], text=True, stderr=subprocess.STDOUT).replace(':', ' ')
+
+            pids.update(int(pid) for pid in out.split() if pid.isdigit())
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        pass
+
+    pids.discard(os.getpid())
+
+    return pids
+
+def _is_gateway(pid):
+    """Whether a process is a RemoteRaster gateway: uvicorn serving gateway:app with this plugin's Python environment."""
+
+    try:
+        if sys.platform == 'win32':
+            command = subprocess.check_output(['powershell', '-NoProfile', '-Command', f'(Get-CimInstance Win32_Process -Filter "ProcessId={pid}").CommandLine'],
+                                              text=True, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+        else:
+            command = subprocess.check_output(['ps', '-o', 'command=', '-p', str(pid)], text=True, stderr=subprocess.DEVNULL)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return False
+
+    return 'gateway:app' in command and os.path.normcase(VENV_DIR) in os.path.normcase(command)
+
+def _stop_processes(pids):
+    """Stops processes: asked first (SIGTERM, so a gateway cancels its jobs), then forced after 3 s. On Windows they're forced at once (taskkill /F)."""
+
+    for pid in pids:
+        try:
+            if sys.platform == 'win32':
+                subprocess.run(['taskkill', '/PID', str(pid), '/F'], capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+            else:
+                os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+
+    if sys.platform == 'win32':
+        return
+
+    deadline = time.time() + 3
+
+    while time.time() < deadline and any(_alive(pid) for pid in pids):
+        time.sleep(0.1)
+
+    for pid in pids:
+        if _alive(pid):
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+def _alive(pid):
+    """Whether a process is running (on Windows not with os.kill, whose signal 0 is Ctrl+C)."""
+
+    if sys.platform == 'win32':
+        import ctypes
+
+        handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid) # PROCESS_QUERY_LIMITED_INFORMATION
+
+        if not handle:
+            return False
+
+        code = ctypes.c_ulong()
+        ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+        ctypes.windll.kernel32.CloseHandle(handle)
+
+        return code.value == 259 # STILL_ACTIVE
+
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError: # someone else's
+        return True
+
+    return True
+
 def stop_gateway():
-    """Stops the gateway process; its shutdown handler cancels the jobs and closes the SSH connection first."""
+    """
+    Stops the gateway process; its shutdown handler cancels the jobs and closes the SSH connection first, a second try after the plugin's /logout.
+    Not on Windows, where terminate() ends it at once: if that logout failed, its jobs end at their time limit, or are cancelled by name when a later
+    gateway logs out (cancel_named).
+    """
 
     global gateway_process
 
@@ -475,9 +708,12 @@ def stop_gateway():
         gateway_process.terminate()
 
         try:
-            gateway_process.wait(timeout=10)
+            gateway_process.wait(timeout=40) # its shutdown cancels its jobs over SSH first, as for /shutdown
         except subprocess.TimeoutExpired:
             gateway_process.kill()
             gateway_process.wait(timeout=5)
+
+    if gateway_process is not None:
+        _remove_gateway_record(gateway_process.pid)
 
     gateway_process = None

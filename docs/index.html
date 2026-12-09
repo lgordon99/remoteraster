@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/styles.css?v=1">
+  <link rel="stylesheet" href="assets/css/styles.css?v=4">
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -24,6 +25,7 @@
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" aria-label="Open menu">Menu</button>
       <div class="nav-panel" id="nav-panel">
         <ul class="nav-links">
+          <li><a href="#motivation">Motivation</a></li>
           <li><a href="#how">How it works</a></li>
           <li><a href="#start">Get started</a></li>
           <li><a href="#nodata">No data</a></li>
@@ -35,10 +37,10 @@
   </header>
 
   <main id="main">
-    <section class="hero" id="top">
+    <section class="hero" id="top" data-home>
       <div class="wrap hero-stage">
         <div class="hero-inner">
-          <span class="status-chip">Experimental · v0.1.0</span>
+          <span class="status-chip">v0.1.0</span>
           <h1 class="hero-brand">RemoteRaster</h1>
           <p class="hero-subhead">Large rasters on your Slurm cluster, in QGIS, without downloading them.</p>
           <p class="hero-text">Log in to your cluster from QGIS, browse its folders, and add TIFFs to the map. Display tiles are rendered on the cluster, next to the data, so only screen-sized images cross the network.</p>
@@ -64,7 +66,7 @@
 
           <div class="stream-link" aria-hidden="true">
             <span class="packet p1"></span><span class="packet p2"></span><span class="packet p3"></span><span class="packet p4"></span>
-            <span class="stream-link-label">~30 KB tiles<br>over SSH</span>
+            <span class="stream-link-label">Small tiles<br>over SSH</span>
           </div>
 
           <div class="stream-panel stream-qgis">
@@ -83,7 +85,7 @@
     </section>
 
     <div class="wrap">
-      <section class="section" aria-labelledby="why-title">
+      <section class="section" aria-labelledby="why-title" data-home>
         <h2 id="why-title">Why</h2>
         <p class="lede">Drone orthomosaics and satellite scenes are often tens of gigabytes and live on an institutional cluster. Copying them to a laptop is slow or impossible, and reading them in place over SSH means moving whole strips of pixels for every view.</p>
         <div class="compare">
@@ -93,12 +95,71 @@
           </div>
           <div class="compare-card is-after">
             <h3>Tiles rendered on the cluster</h3>
-            <p>RemoteRaster sends only the 256 × 256 display tiles QGIS asks for, as JPEG or PNG, typically <strong>20–40 KB each</strong>: about 1–6 MB for a full screen. The pixels never leave the cluster.</p>
+            <p>RemoteRaster sends only the 256 × 256 display tiles QGIS asks for, as JPEG, or as PNG where they need transparency. A view costs <strong>about one screen of pixels</strong>, whatever the zoom or the TIFF's layout, and the full-resolution pixels never leave the cluster.</p>
           </div>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="features-title">
+      <section class="section" id="motivation" data-page aria-labelledby="motivation-title">
+        <h2 id="motivation-title">Motivation</h2>
+        <p class="lede">Research imagery is increasingly stored and processed on shared clusters, but people still look at it, check it and label it in desktop GIS. The usual ways of connecting the two each give up something: speed, disk space, the cluster's rules, or QGIS itself.</p>
+
+        <h3 class="sub-heading">The gap</h3>
+        <ul class="gap-list">
+          <li><strong>The files are big and stay put.</strong> A drone orthomosaic or a satellite scene is often tens of gigabytes, and a project may have hundreds. Data policies, quotas or plain size keep them on the cluster.</li>
+          <li><strong>The network is the slow part.</strong> From a laptop, especially far from the cluster, every request takes a round trip, and reading raw pixels for each view moves far more than the screen shows.</li>
+          <li><strong>The files aren't ready to view.</strong> Many TIFFs are stored as full-width strips without overviews, and fill their edges with 0 or 255 without declaring it, so even a local viewer struggles with them.</li>
+          <li><strong>Clusters have rules.</strong> Heavy work belongs on compute nodes through the scheduler, not on the login node, and compute nodes usually can't be reached from outside.</li>
+        </ul>
+
+        <h3 class="sub-heading">Related work</h3>
+        <div class="related">
+          <article class="related-card">
+            <h4>Copying the files</h4>
+            <p class="related-tools">scp, rsync, Globus</p>
+            <p>Gives exact pixels and works offline. But it takes hours for large scenes, needs the disk space, and the copies go stale when the originals are reprocessed.</p>
+          </article>
+          <article class="related-card">
+            <h4>Mounting the cluster's folders</h4>
+            <p class="related-tools">SSHFS, SMB shares</p>
+            <p>QGIS opens the TIFFs as if they were local, but every pan and zoom reads raw pixels over the network. A TIFF without tiles or overviews means reading most of the file for a zoomed-out view, and QGIS computing statistics can freeze it.</p>
+          </article>
+          <article class="related-card">
+            <h4>Running QGIS on the cluster</h4>
+            <p class="related-tools">Open OnDemand desktops, VNC, X11 forwarding</p>
+            <p>The data never moves, but the whole screen does, so every interaction lags. QGIS, your plugins and your other layers have to be on the cluster too, and the desktop holds a node for the whole session.</p>
+          </article>
+          <article class="related-card">
+            <h4>Cloud-optimized GeoTIFFs over HTTP</h4>
+            <p class="related-tools">GDAL <code>/vsicurl/</code>, object storage</p>
+            <p>QGIS reads only the blocks a view needs, which works well for data already published that way. Cluster file systems usually aren't served over HTTP, though, and the files must first be converted to COGs.</p>
+          </article>
+          <article class="related-card">
+            <h4>Tile servers</h4>
+            <p class="related-tools">TiTiler, Terracotta, localtileserver, GeoServer, MapServer</p>
+            <p>These render tiles next to the data, as RemoteRaster does. They are services to deploy, though: someone has to run them, expose a port, keep them alive past job limits, and prepare the data, and most are aimed at web maps and notebooks rather than QGIS.</p>
+          </article>
+          <article class="related-card">
+            <h4>Cloud platforms</h4>
+            <p class="related-tools">Google Earth Engine, Microsoft Planetary Computer</p>
+            <p>Built for imagery at this scale, with viewing and analysis together. The data has to be in their catalogs or uploaded to them, and the work moves to their environments.</p>
+          </article>
+        </div>
+
+        <h3 class="sub-heading">How RemoteRaster is different</h3>
+        <p>RemoteRaster uses the same building blocks as these tools (GDAL, rasterio, and rio-tiler, which TiTiler is also built on) and puts them together for one case: rasters on a Slurm cluster, viewed in QGIS on your own computer.</p>
+        <ul class="checklist differs">
+          <li><strong>In QGIS, beside your own layers.</strong> Remote rasters are ordinary tile layers, saved in your project with your local data, labels and plugins.</li>
+          <li><strong>Only screen-sized tiles cross the network.</strong> They're rendered on a compute node, next to the data, so a far-away laptop stays responsive.</li>
+          <li><strong>Your usual login, and no open ports.</strong> SSH keys, passwords and two-factor codes work as they do in a terminal, and one SSH connection carries everything.</li>
+          <li><strong>Work runs as Slurm jobs.</strong> Copies, mosaics and the tile server run on compute nodes within your limits, and the tile server runs only for as long as you choose.</li>
+          <li><strong>Nothing to install or prepare by hand.</strong> RemoteRaster sets up its own Python on the cluster, makes cloud-optimized copies only for TIFFs that need them, and reuses them across projects. Your originals are never modified.</li>
+          <li><strong>Built for real-world imagery.</strong> Undeclared fills are found and set before copies are made, and many TIFFs merge into one mosaic without copying pixels.</li>
+        </ul>
+        <p class="note">When it isn't the right tool: if your rasters are already COGs in object storage, QGIS can read them directly. Tile layers are for viewing; analysis in QGIS uses a data layer, which reads the original pixels over SSH. And for now, it needs a cluster with Slurm.</p>
+      </section>
+
+      <section class="section" aria-labelledby="features-title" data-home>
         <h2 id="features-title">What it does</h2>
         <div class="features">
           <article class="feature">
@@ -134,7 +195,7 @@
         </div>
       </section>
 
-      <section class="section" id="how" aria-labelledby="how-title">
+      <section class="section" id="how" data-page aria-labelledby="how-title">
         <h2 id="how-title">How it works</h2>
         <p class="lede">The plugin starts a small gateway on your computer. It holds one SSH connection to the cluster, and everything goes through it.</p>
 
@@ -147,7 +208,7 @@
           <li class="flow-step">
             <span class="flow-where">Your computer</span>
             <h3>Gateway</h3>
-            <p><code>127.0.0.1:9100</code>. Forwards tiles, streams files, runs jobs.</p>
+            <p><code>127.0.0.1:2000</code>. Forwards tiles, streams files, runs jobs.</p>
           </li>
           <li class="flow-step">
             <span class="flow-where">Cluster</span>
@@ -172,21 +233,1310 @@
           <div class="step">
             <span class="step-num">2</span>
             <div>
-              <h3>A tile server that keeps going</h3>
-              <p>The tile server is a 1-CPU Slurm job with an 8-hour limit. When it ends, the gateway starts a new one on the same local port, so the tile layers keep working. The panel shows the time it has left.</p>
+              <h3>A tile server only when you want one</h3>
+              <p>The tile server is a 4-CPU Slurm job that starts only when you choose how long it should run, from 1 to 8 hours. The panel shows the time it has left, and when it ends you choose again, so no cluster resources are held when you're not using them.</p>
             </div>
           </div>
           <div class="step">
             <span class="step-num">3</span>
             <div>
               <h3>Lossy only for display</h3>
-              <p>Fully covered tiles are sent as JPEG and tiles with no data as PNG with transparency. The copies on the cluster stay lossless, and a data layer gives the original pixels when you need them.</p>
+              <p>Tiles with data in every pixel are sent as JPEG, which is several times smaller, and tiles with no data in some pixels as PNG with transparency. Zoomed in to the raster's own pixels, every tile is PNG, so what you see is exact. The copies on the cluster stay lossless. Bands that aren't 8-bit are stretched for display, and a data layer gives the original pixel values when you need them.</p>
+              <p>Under each tile layer lies a small picture of the whole raster, kept on your computer, so after a zoom you see a blurred version at once while the sharp tiles arrive, rather than a blank map.</p>
             </div>
           </div>
         </div>
+
+        <h3 class="tile-diagram-title">One tile, step by step</h3>
+        <p>A tile layer is an XYZ layer on the Web Mercator grid (EPSG:3857). QGIS asks only for the <code>z/x/y</code> tiles in the current view and stitches them into the canvas. Each tile is 256 × 256 pixels; zoom <code>z</code> sets how much ground it covers (each step halves its width), and <code>x</code> and <code>y</code> are its column and row. Each tile is only about 10–60&nbsp;KB, and viewed tiles stay in QGIS’s network cache.</p>
+
+        <figure class="tile-diagram tile-geometry" aria-labelledby="tile-geometry-title tile-geometry-desc">
+          <svg viewBox="0 0 1500 440" role="img">
+            <title id="tile-geometry-title">How one display tile is requested, made and stitched by QGIS</title>
+            <desc id="tile-geometry-desc">
+              1: Web Mercator splits the world into 2 to the z by 2 to the z tiles of 256 by 256 pixels, addressed by zoom z, column x (west to east) and row y (north to south); the grid lines of zooms 0 to 2 are drawn in different colors, each zoom splitting every tile of the previous one in four; a map view rectangle cuts across tiles, and the tiles it touches, columns 1 to 3 and rows 1 to 3, are shaded.
+              2: QGIS requests each tile in view as a URL with z/x/y; the gateway on your computer forwards local port 3000 through its SSH connection via the cluster login node to the tile server, a Slurm job on a compute node, which receives the GET request.
+              3: the COG is reprojected onto the tile's 256 by 256 pixel grid in Web Mercator (EPSG:3857); drawn in the tile's frame, the COG's UTM pixels appear rotated (exaggerated); on the right, a WarpedVRT holds the COG reprojected only within the tile's bounds, aligned with the tile's pixels. Each tile pixel takes the value of the COG pixel under its center (nearest neighbor), read, when zoomed out, from the COG overview whose pixel size best matches the tile's (each overview pixel is the average of a 2 by 2, 4 by 4, ... block of full-resolution pixels); centers on no data become transparent.
+              4: values become 8-bit color: 8-bit RGB bands are kept as is; other data is stretched between each band's min and max, and a single band is colored with the gnuplot2 color map; the tile is then encoded as JPEG when every pixel has data, or as PNG with transparency when some are no data; from the zoom matching the raster's own resolution, tiles are always PNG.
+              5: the tile goes back through the tunnel; QGIS requests only the tiles touching the map view, caches them, stitches them and displays them, reprojected to the project CRS if needed.
+            </desc>
+
+
+            <defs>
+              <marker id="tg-arrow" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse" overflow="visible">
+                <path d="M 0 1 L 8 5 L 0 9 Z" fill="#156875"/>
+              </marker>
+              <marker id="tg-arrow-panel" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse" overflow="visible">
+                <path d="M 0 1 L 8 5 L 0 9 Z" fill="#156875"/>
+              </marker>
+              <marker id="tg-arrow-ink-base" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse" overflow="visible">
+                <path d="M 0 1 L 8 5 L 0 9 Z" fill="#142428"/>
+              </marker>
+              <marker id="tg-arrow-orange" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse" overflow="visible">
+                <path d="M 0 1 L 8 5 L 0 9 Z" fill="#c17a2e"/>
+              </marker>
+              <pattern id="tg-checker-cell" width="1" height="1" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox">
+                <rect width="1" height="1" fill="#ffffff"/>
+                <rect width="0.5" height="0.5" fill="#dfe5e7"/>
+                <rect x="0.5" y="0.5" width="0.5" height="0.5" fill="#dfe5e7"/>
+              </pattern>
+              <pattern id="tg-checker-px" width="15" height="15" patternUnits="userSpaceOnUse" patternTransform="translate(0 2)">
+                <rect width="15" height="15" fill="#ffffff"/>
+                <rect width="7.5" height="7.5" fill="#dfe5e7"/>
+                <rect x="7.5" y="7.5" width="7.5" height="7.5" fill="#dfe5e7"/>
+              </pattern>
+              <pattern id="tg-checker" width="8" height="8" patternUnits="userSpaceOnUse">
+                <rect width="8" height="8" fill="#ffffff"/>
+                <rect width="4" height="4" fill="#dfe5e7"/>
+                <rect x="4" y="4" width="4" height="4" fill="#dfe5e7"/>
+              </pattern>
+            </defs>
+
+            <g class="tile-step-1">
+              <rect x="20" y="40" width="260" height="382" rx="10" fill="#ffffff" stroke="rgba(20,36,40,0.12)" stroke-width="1.5"/>
+              <circle cx="42" cy="62" r="11" fill="#156875"/>
+              <text x="42" y="66.5" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600">1</text>
+              <text x="150" y="67" text-anchor="middle" fill="#0a3d45" font-family="Bricolage Grotesque, Georgia, serif" font-size="15" font-weight="700">Web Mercator tile grid</text>
+              <rect x="55" y="102" width="190" height="190" fill="#ffffff"/>
+              <rect x="102.5" y="149.5" width="142.5" height="142.5" fill="#dceff1"/>
+              <path d="M 102.5 102 V 292 M 55 149.5 H 245 M 197.5 102 V 292 M 55 244.5 H 245" stroke="#156875" stroke-width="1.4" fill="none"/>
+              <path d="M 150.0 102 V 292 M 55 197.0 H 245" stroke="#a85a72" stroke-width="1.4" fill="none"/>
+              <rect x="102.5" y="244.5" width="47.5" height="47.5" fill="none" stroke="#c17a2e" stroke-width="2.5"/>
+              <rect x="55" y="102" width="190" height="190" fill="none" stroke="#142428" stroke-width="2.2"/>
+              <rect x="118" y="163" width="112" height="93" fill="none" stroke="#142428" stroke-width="2.5" rx="2"/>
+              <text x="174" y="209.5" text-anchor="middle" dominant-baseline="middle" fill="#142428" font-family="Figtree, system-ui, sans-serif" font-size="9.5" font-weight="700">map view</text>
+              <text x="150" y="81" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700">x →</text>
+              <text x="31" y="194" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700">y</text>
+              <text x="31" y="208" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700">↓</text>
+              <text x="78.75" y="97" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="11.5">0</text>
+              <text x="49" y="129.75" text-anchor="end" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="11.5">0</text>
+              <text x="126.25" y="97" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="11.5">1</text>
+              <text x="49" y="177.25" text-anchor="end" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="11.5">1</text>
+              <text x="173.75" y="97" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="11.5">2</text>
+              <text x="49" y="224.75" text-anchor="end" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="11.5">2</text>
+              <text x="221.25" y="97" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="11.5">3</text>
+              <text x="49" y="272.25" text-anchor="end" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="11.5">3</text>
+              <text x="126.25" y="272.25" text-anchor="middle" fill="#8a5520" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600">2/1/3</text>
+              <path d="M 64 308 H 78" stroke="#142428" stroke-width="2.2" fill="none"/>
+              <text x="82" y="312" fill="#142428" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">z = 0</text>
+              <path d="M 125 308 H 139" stroke="#a85a72" stroke-width="2" fill="none"/>
+              <text x="143" y="312" fill="#a85a72" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">z = 1</text>
+              <path d="M 186 308 H 200" stroke="#156875" stroke-width="2" fill="none"/>
+              <text x="204" y="312" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">z = 2</text>
+              <text x="150" y="345" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">Zoom z splits the world (EPSG:3857)</text>
+              <text x="150" y="362" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">into 2ᶻ × 2ᶻ tiles of 256 × 256 px.</text>
+              <text x="150" y="379" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">Shaded: tiles touching the map view.</text>
+            </g>
+            <g class="tile-step-2">
+              <rect x="320" y="40" width="260" height="382" rx="10" fill="#ffffff" stroke="rgba(20,36,40,0.12)" stroke-width="1.5"/>
+              <circle cx="342" cy="62" r="11" fill="#156875"/>
+              <text x="342" y="66.5" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600">2</text>
+              <text x="460" y="67" text-anchor="middle" fill="#0a3d45" font-family="Bricolage Grotesque, Georgia, serif" font-size="15" font-weight="700">Request the tiles</text>
+              <text x="462.5" y="86" text-anchor="middle" fill="#4a6066" font-family="IBM Plex Mono, monospace" font-size="11.5">One HTTP request per tile</text>
+              <rect x="357.5" y="92" width="210" height="42" rx="4" fill="#e4f5f6" stroke="#1f8a96" stroke-width="1.2"/>
+              <text x="462.5" y="105" text-anchor="middle" fill="#0a3d45" font-family="Figtree, system-ui, sans-serif" font-size="12" font-weight="700">QGIS</text>
+              <text x="462.5" y="117" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="10">GET 127.0.0.1:3000/tiles/…/z/x/y</text>
+              <text x="462.5" y="128" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="10">?path=…&amp;bands=…&amp;native_zoom=…</text>
+              <rect x="357.5" y="152" width="210" height="31" rx="4" fill="#e4f5f6" stroke="#1f8a96" stroke-width="1.2"/>
+              <text x="462.5" y="165" text-anchor="middle" fill="#0a3d45" font-family="Figtree, system-ui, sans-serif" font-size="12" font-weight="700">SSH gateway</text>
+              <text x="462.5" y="177" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="10">forwards GET through SSH tunnel</text>
+              <rect x="357.5" y="201" width="210" height="31" rx="4" fill="#f5e6d3" stroke="#c17a2e" stroke-width="1.2"/>
+              <text x="462.5" y="214" text-anchor="middle" fill="#0a3d45" font-family="Figtree, system-ui, sans-serif" font-size="12" font-weight="700">Login node</text>
+              <text x="462.5" y="226" text-anchor="middle" fill="#c17a2e" font-family="IBM Plex Mono, monospace" font-size="10">forwards GET to the compute node</text>
+              <rect x="357.5" y="250" width="210" height="31" rx="4" fill="#f5e6d3" stroke="#c17a2e" stroke-width="1.2"/>
+              <text x="462.5" y="263" text-anchor="middle" fill="#0a3d45" font-family="Figtree, system-ui, sans-serif" font-size="12" font-weight="700">Compute node</text>
+              <text x="462.5" y="275" text-anchor="middle" fill="#c17a2e" font-family="IBM Plex Mono, monospace" font-size="10">tile server receives GET request</text>
+              <path d="M 462.5 135 V 144.6" stroke="#156875" stroke-width="1.4" fill="none" marker-end="url(#tg-arrow)"/>
+              <path d="M 462.5 184 V 194.4" stroke="#c17a2e" stroke-width="1.4" fill="none" marker-end="url(#tg-arrow-orange)"/>
+              <path d="M 462.5 233 V 243.4" stroke="#c17a2e" stroke-width="1.4" fill="none" marker-end="url(#tg-arrow-orange)"/>
+              <text x="470.5" y="195" fill="#c17a2e" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">SSH</text>
+              <path d="M 346.5 92 V 183" stroke="#156875" stroke-width="2" fill="none"/>
+              <text x="340.5" y="137.5" text-anchor="middle" transform="rotate(-90 340.5 137.5)" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600">local</text>
+              <path d="M 346.5 201 V 281" stroke="#c17a2e" stroke-width="2" fill="none"/>
+              <text x="340.5" y="241" text-anchor="middle" transform="rotate(-90 340.5 241)" fill="#c17a2e" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600">remote</text>
+              <text x="450" y="328" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">QGIS requests each tile in view by</text>
+              <text x="450" y="345" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">URL (here, 9 out of 16 tiles). The gateway</text>
+              <text x="450" y="362" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">tunnels the request over SSH to the</text>
+              <text x="450" y="379" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">tile server on a compute node.</text>
+            </g>
+            <g class="tile-step-3">
+              <g>
+                <rect x="620" y="40" width="260" height="382" rx="10" fill="#ffffff" stroke="rgba(20,36,40,0.12)" stroke-width="1.5"/>
+                <circle cx="642" cy="62" r="11" fill="#156875"/>
+                <text x="642" y="66.5" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600">3</text>
+                <text x="750" y="67" text-anchor="middle" fill="#0a3d45" font-family="Bricolage Grotesque, Georgia, serif" font-size="15" font-weight="700">Reproject COG to tile</text>
+                <text x="687.0" y="116" text-anchor="middle" fill="#c17a2e" font-family="IBM Plex Mono, monospace" font-size="11">Tile 2/1/3</text>
+                <text x="687.0" y="128" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11"><tspan fill="#4a6066">overlaid on </tspan><tspan fill="#8a9a9e">COG</tspan></text>
+                <clipPath id="tg-tile-clip"><rect x="636" y="136" width="102" height="102"/></clipPath>
+                <rect x="636" y="136" width="102" height="102" fill="#f7fafa"/>
+                <g clip-path="url(#tg-tile-clip)">
+                <polygon points="609.02,114.76 618.97,113.71 620.01,123.66 610.07,124.70" fill="#aed9dd" stroke="#aed9dd" stroke-width="0.4"/>
+                <polygon points="618.97,113.71 628.91,112.66 629.96,122.61 620.01,123.66" fill="#cde9ea" stroke="#cde9ea" stroke-width="0.4"/>
+                <polygon points="628.91,112.66 638.86,111.62 639.90,121.56 629.96,122.61" fill="#83c4cb" stroke="#83c4cb" stroke-width="0.4"/>
+                <polygon points="638.86,111.62 648.80,110.57 649.85,120.52 639.90,121.56" fill="#9fd1d6" stroke="#9fd1d6" stroke-width="0.4"/>
+                <polygon points="648.80,110.57 658.75,109.53 659.79,119.47 649.85,120.52" fill="#c2e3e5" stroke="#c2e3e5" stroke-width="0.4"/>
+                <polygon points="658.75,109.53 668.69,108.48 669.74,118.43 659.79,119.47" fill="#c1e2e5" stroke="#c1e2e5" stroke-width="0.4"/>
+                <polygon points="668.69,108.48 678.64,107.44 679.68,117.38 669.74,118.43" fill="#c0e2e4" stroke="#c0e2e4" stroke-width="0.4"/>
+                <polygon points="678.64,107.44 688.58,106.39 689.63,116.34 679.68,117.38" fill="#bfe1e4" stroke="#bfe1e4" stroke-width="0.4"/>
+                <polygon points="610.07,124.70 620.01,123.66 621.06,133.60 611.11,134.65" fill="#80c2ca" stroke="#80c2ca" stroke-width="0.4"/>
+                <polygon points="620.01,123.66 629.96,122.61 631.00,132.56 621.06,133.60" fill="#b0dade" stroke="#b0dade" stroke-width="0.4"/>
+                <polygon points="629.96,122.61 639.90,121.56 640.95,131.51 631.00,132.56" fill="#d0eaeb" stroke="#d0eaeb" stroke-width="0.4"/>
+                <polygon points="639.90,121.56 649.85,120.52 650.89,130.46 640.95,131.51" fill="#cee9ea" stroke="#cee9ea" stroke-width="0.4"/>
+                <polygon points="649.85,120.52 659.79,119.47 660.84,129.42 650.89,130.46" fill="#add9dc" stroke="#add9dc" stroke-width="0.4"/>
+                <polygon points="659.79,119.47 669.74,118.43 670.78,128.37 660.84,129.42" fill="#c8e6e8" stroke="#c8e6e8" stroke-width="0.4"/>
+                <polygon points="669.74,118.43 679.68,117.38 680.73,127.33 670.78,128.37" fill="#79bfc6" stroke="#79bfc6" stroke-width="0.4"/>
+                <polygon points="679.68,117.38 689.63,116.34 690.67,126.28 680.73,127.33" fill="#94ccd2" stroke="#94ccd2" stroke-width="0.4"/>
+                <polygon points="689.63,116.34 699.57,115.29 700.62,125.24 690.67,126.28" fill="#d8eeee" stroke="#d8eeee" stroke-width="0.4"/>
+                <polygon points="699.57,115.29 709.52,114.25 710.56,124.19 700.62,125.24" fill="#d7edee" stroke="#d7edee" stroke-width="0.4"/>
+                <polygon points="709.52,114.25 719.46,113.20 720.51,123.15 710.56,124.19" fill="#91cad0" stroke="#91cad0" stroke-width="0.4"/>
+                <polygon points="719.46,113.20 729.41,112.16 730.45,122.10 720.51,123.15" fill="#9bd0d5" stroke="#9bd0d5" stroke-width="0.4"/>
+                <polygon points="729.41,112.16 739.35,111.11 740.40,121.06 730.45,122.10" fill="#9fd1d6" stroke="#9fd1d6" stroke-width="0.4"/>
+                <polygon points="739.35,111.11 749.30,110.07 750.34,120.01 740.40,121.06" fill="#badfe2" stroke="#badfe2" stroke-width="0.4"/>
+                <polygon points="749.30,110.07 759.24,109.02 760.29,118.97 750.34,120.01" fill="#bde0e3" stroke="#bde0e3" stroke-width="0.4"/>
+                <polygon points="611.11,134.65 621.06,133.60 622.10,143.55 612.16,144.59" fill="#78bec6" stroke="#78bec6" stroke-width="0.4"/>
+                <polygon points="621.06,133.60 631.00,132.56 632.05,142.50 622.10,143.55" fill="#d5eced" stroke="#d5eced" stroke-width="0.4"/>
+                <polygon points="631.00,132.56 640.95,131.51 641.99,141.46 632.05,142.50" fill="#8dc8cf" stroke="#8dc8cf" stroke-width="0.4"/>
+                <polygon points="640.95,131.51 650.89,130.46 651.94,140.41 641.99,141.46" fill="#aad7db" stroke="#aad7db" stroke-width="0.4"/>
+                <polygon points="650.89,130.46 660.84,129.42 661.88,139.36 651.94,140.41" fill="#c7e6e7" stroke="#c7e6e7" stroke-width="0.4"/>
+                <polygon points="660.84,129.42 670.78,128.37 671.83,138.32 661.88,139.36" fill="#7fc2c9" stroke="#7fc2c9" stroke-width="0.4"/>
+                <polygon points="670.78,128.37 680.73,127.33 681.77,137.27 671.83,138.32" fill="#9cd0d5" stroke="#9cd0d5" stroke-width="0.4"/>
+                <polygon points="680.73,127.33 690.67,126.28 691.72,136.23 681.77,137.27" fill="#badfe2" stroke="#badfe2" stroke-width="0.4"/>
+                <polygon points="690.67,126.28 700.62,125.24 701.66,135.18 691.72,136.23" fill="#d7edee" stroke="#d7edee" stroke-width="0.4"/>
+                <polygon points="700.62,125.24 710.56,124.19 711.61,134.14 701.66,135.18" fill="#8fc9d0" stroke="#8fc9d0" stroke-width="0.4"/>
+                <polygon points="710.56,124.19 720.51,123.15 721.55,133.09 711.61,134.14" fill="#acd8dc" stroke="#acd8dc" stroke-width="0.4"/>
+                <polygon points="720.51,123.15 730.45,122.10 731.50,132.05 721.55,133.09" fill="#c9e7e8" stroke="#c9e7e8" stroke-width="0.4"/>
+                <polygon points="730.45,122.10 740.40,121.06 741.44,131.00 731.50,132.05" fill="#81c3ca" stroke="#81c3ca" stroke-width="0.4"/>
+                <polygon points="740.40,121.06 750.34,120.01 751.39,129.96 741.44,131.00" fill="#9fd1d6" stroke="#9fd1d6" stroke-width="0.4"/>
+                <polygon points="750.34,120.01 760.29,118.97 761.34,128.91 751.39,129.96" fill="#bce0e2" stroke="#bce0e2" stroke-width="0.4"/>
+                <polygon points="612.16,144.59 622.10,143.55 623.15,153.49 613.20,154.54" fill="#afdadd" stroke="#afdadd" stroke-width="0.4"/>
+                <polygon points="622.10,143.55 632.05,142.50 633.09,152.45 623.15,153.49" fill="#7dc1c8" stroke="#7dc1c8" stroke-width="0.4"/>
+                <polygon points="632.05,142.50 641.99,141.46 643.04,151.40 633.09,152.45" fill="#c5e5e6" stroke="#c5e5e6" stroke-width="0.4"/>
+                <polygon points="641.99,141.46 651.94,140.41 652.98,150.35 643.04,151.40" fill="#c4e4e6" stroke="#c4e4e6" stroke-width="0.4"/>
+                <polygon points="651.94,140.41 661.88,139.36 662.93,149.31 652.98,150.35" fill="#82c3ca" stroke="#82c3ca" stroke-width="0.4"/>
+                <polygon points="661.88,139.36 671.83,138.32 672.87,148.26 662.93,149.31" fill="#cae7e9" stroke="#cae7e9" stroke-width="0.4"/>
+                <polygon points="671.83,138.32 681.77,137.27 682.82,147.22 672.87,148.26" fill="#b6dde0" stroke="#b6dde0" stroke-width="0.4"/>
+                <polygon points="681.77,137.27 691.72,136.23 692.76,146.17 682.82,147.22" fill="#99cfd4" stroke="#99cfd4" stroke-width="0.4"/>
+                <polygon points="691.72,136.23 701.66,135.18 702.71,145.13 692.76,146.17" fill="#bde0e3" stroke="#bde0e3" stroke-width="0.4"/>
+                <polygon points="701.66,135.18 711.61,134.14 712.65,144.08 702.71,145.13" fill="#bce0e2" stroke="#bce0e2" stroke-width="0.4"/>
+                <polygon points="711.61,134.14 721.55,133.09 722.60,143.04 712.65,144.08" fill="#9fd1d6" stroke="#9fd1d6" stroke-width="0.4"/>
+                <polygon points="721.55,133.09 731.50,132.05 732.54,141.99 722.60,143.04" fill="#92cbd1" stroke="#92cbd1" stroke-width="0.4"/>
+                <polygon points="731.50,132.05 741.44,131.00 742.49,140.95 732.54,141.99" fill="#91cad0" stroke="#91cad0" stroke-width="0.4"/>
+                <polygon points="741.44,131.00 751.39,129.96 752.44,139.90 742.49,140.95" fill="#d9eeef" stroke="#d9eeef" stroke-width="0.4"/>
+                <polygon points="751.39,129.96 761.34,128.91 762.38,138.86 752.44,139.90" fill="#d8eeee" stroke="#d8eeee" stroke-width="0.4"/>
+                <polygon points="613.20,154.54 623.15,153.49 624.19,163.44 614.25,164.48" fill="#81c3ca" stroke="#81c3ca" stroke-width="0.4"/>
+                <polygon points="623.15,153.49 633.09,152.45 634.14,162.39 624.19,163.44" fill="#c9e7e8" stroke="#c9e7e8" stroke-width="0.4"/>
+                <polygon points="633.09,152.45 643.04,151.40 644.08,161.35 634.14,162.39" fill="#a8d6da" stroke="#a8d6da" stroke-width="0.4"/>
+                <polygon points="643.04,151.40 652.98,150.35 654.03,160.30 644.08,161.35" fill="#8fc9d0" stroke="#8fc9d0" stroke-width="0.4"/>
+                <polygon points="652.98,150.35 662.93,149.31 663.97,159.25 654.03,160.30" fill="#d3ebec" stroke="#d3ebec" stroke-width="0.4"/>
+                <polygon points="662.93,149.31 672.87,148.26 673.92,158.21 663.97,159.25" fill="#d6eded" stroke="#d6eded" stroke-width="0.4"/>
+                <polygon points="672.87,148.26 682.82,147.22 683.86,157.16 673.92,158.21" fill="#d1eaeb" stroke="#d1eaeb" stroke-width="0.4"/>
+                <polygon points="682.82,147.22 692.76,146.17 693.81,156.12 683.86,157.16" fill="#d4ecec" stroke="#d4ecec" stroke-width="0.4"/>
+                <polygon points="692.76,146.17 702.71,145.13 703.75,155.07 693.81,156.12" fill="#b2dbde" stroke="#b2dbde" stroke-width="0.4"/>
+                <polygon points="702.71,145.13 712.65,144.08 713.70,154.03 703.75,155.07" fill="#99cfd4" stroke="#99cfd4" stroke-width="0.4"/>
+                <polygon points="712.65,144.08 722.60,143.04 723.65,152.98 713.70,154.03" fill="#78bec6" stroke="#78bec6" stroke-width="0.4"/>
+                <polygon points="722.60,143.04 732.54,141.99 733.59,151.94 723.65,152.98" fill="#9acfd4" stroke="#9acfd4" stroke-width="0.4"/>
+                <polygon points="732.54,141.99 742.49,140.95 743.54,150.89 733.59,151.94" fill="#b5dde0" stroke="#b5dde0" stroke-width="0.4"/>
+                <polygon points="742.49,140.95 752.44,139.90 753.48,149.85 743.54,150.89" fill="#98ced4" stroke="#98ced4" stroke-width="0.4"/>
+                <polygon points="752.44,139.90 762.38,138.86 763.43,148.80 753.48,149.85" fill="#7bc0c7" stroke="#7bc0c7" stroke-width="0.4"/>
+                <polygon points="614.25,164.48 624.19,163.44 625.24,173.38 615.29,174.43" fill="#b9dee1" stroke="#b9dee1" stroke-width="0.4"/>
+                <polygon points="624.19,163.44 634.14,162.39 635.18,172.34 625.24,173.38" fill="#8cc8ce" stroke="#8cc8ce" stroke-width="0.4"/>
+                <polygon points="634.14,162.39 644.08,161.35 645.13,171.29 635.18,172.34" fill="#93ccd1" stroke="#93ccd1" stroke-width="0.4"/>
+                <polygon points="644.08,161.35 654.03,160.30 655.07,170.25 645.13,171.29" fill="#dbeff0" stroke="#dbeff0" stroke-width="0.4"/>
+                <polygon points="654.03,160.30 663.97,159.25 665.02,169.20 655.07,170.25" fill="#daefef" stroke="#daefef" stroke-width="0.4"/>
+                <polygon points="663.97,159.25 673.92,158.21 674.96,168.15 665.02,169.20" fill="#bde0e3" stroke="#bde0e3" stroke-width="0.4"/>
+                <polygon points="673.92,158.21 683.86,157.16 684.91,167.11 674.96,168.15" fill="#84c4cb" stroke="#84c4cb" stroke-width="0.4"/>
+                <polygon points="683.86,157.16 693.81,156.12 694.85,166.06 684.91,167.11" fill="#cce8e9" stroke="#cce8e9" stroke-width="0.4"/>
+                <polygon points="693.81,156.12 703.75,155.07 704.80,165.02 694.85,166.06" fill="#cbe8e9" stroke="#cbe8e9" stroke-width="0.4"/>
+                <polygon points="703.75,155.07 713.70,154.03 714.75,163.97 704.80,165.02" fill="#aed9dd" stroke="#aed9dd" stroke-width="0.4"/>
+                <polygon points="713.70,154.03 723.65,152.98 724.69,162.93 714.75,163.97" fill="#b5dde0" stroke="#b5dde0" stroke-width="0.4"/>
+                <polygon points="723.65,152.98 733.59,151.94 734.64,161.88 724.69,162.93" fill="#c8e6e8" stroke="#c8e6e8" stroke-width="0.4"/>
+                <polygon points="733.59,151.94 743.54,150.89 744.58,160.84 734.64,161.88" fill="#7abfc7" stroke="#7abfc7" stroke-width="0.4"/>
+                <polygon points="743.54,150.89 753.48,149.85 754.53,159.79 744.58,160.84" fill="#7dc1c8" stroke="#7dc1c8" stroke-width="0.4"/>
+                <polygon points="615.29,174.43 625.24,173.38 626.28,183.33 616.34,184.37" fill="#b0dade" stroke="#b0dade" stroke-width="0.4"/>
+                <polygon points="625.24,173.38 635.18,172.34 636.23,182.28 626.28,183.33" fill="#b2dbde" stroke="#b2dbde" stroke-width="0.4"/>
+                <polygon points="635.18,172.34 645.13,171.29 646.17,181.24 636.23,182.28" fill="#b5dde0" stroke="#b5dde0" stroke-width="0.4"/>
+                <polygon points="645.13,171.29 655.07,170.25 656.12,180.19 646.17,181.24" fill="#b9dee1" stroke="#b9dee1" stroke-width="0.4"/>
+                <polygon points="655.07,170.25 665.02,169.20 666.06,179.15 656.12,180.19" fill="#d8eeee" stroke="#d8eeee" stroke-width="0.4"/>
+                <polygon points="665.02,169.20 674.96,168.15 676.01,178.10 666.06,179.15" fill="#dbeff0" stroke="#dbeff0" stroke-width="0.4"/>
+                <polygon points="674.96,168.15 684.91,167.11 685.95,177.05 676.01,178.10" fill="#a6d5d9" stroke="#a6d5d9" stroke-width="0.4"/>
+                <polygon points="684.91,167.11 694.85,166.06 695.90,176.01 685.95,177.05" fill="#a9d6db" stroke="#a9d6db" stroke-width="0.4"/>
+                <polygon points="694.85,166.06 704.80,165.02 705.85,174.96 695.90,176.01" fill="#c8e6e8" stroke="#c8e6e8" stroke-width="0.4"/>
+                <polygon points="704.80,165.02 714.75,163.97 715.79,173.92 705.85,174.96" fill="#cbe8e9" stroke="#cbe8e9" stroke-width="0.4"/>
+                <polygon points="714.75,163.97 724.69,162.93 725.74,172.87 715.79,173.92" fill="#cee9ea" stroke="#cee9ea" stroke-width="0.4"/>
+                <polygon points="724.69,162.93 734.64,161.88 735.68,171.83 725.74,172.87" fill="#91cad0" stroke="#91cad0" stroke-width="0.4"/>
+                <polygon points="734.64,161.88 744.58,160.84 745.63,170.78 735.68,171.83" fill="#c4e4e6" stroke="#c4e4e6" stroke-width="0.4"/>
+                <polygon points="606.39,185.42 616.34,184.37 617.38,194.32 607.44,195.36" fill="#d5eced" stroke="#d5eced" stroke-width="0.4"/>
+                <polygon points="616.34,184.37 626.28,183.33 627.33,193.27 617.38,194.32" fill="#82c3ca" stroke="#82c3ca" stroke-width="0.4"/>
+                <polygon points="626.28,183.33 636.23,182.28 637.27,192.23 627.33,193.27" fill="#bee1e3" stroke="#bee1e3" stroke-width="0.4"/>
+                <polygon points="636.23,182.28 646.17,181.24 647.22,191.18 637.27,192.23" fill="#d9eeef" stroke="#d9eeef" stroke-width="0.4"/>
+                <polygon points="646.17,181.24 656.12,180.19 657.16,190.14 647.22,191.18" fill="#83c4cb" stroke="#83c4cb" stroke-width="0.4"/>
+                <polygon points="656.12,180.19 666.06,179.15 667.11,189.09 657.16,190.14" fill="#a7d5da" stroke="#a7d5da" stroke-width="0.4"/>
+                <polygon points="666.06,179.15 676.01,178.10 677.05,188.05 667.11,189.09" fill="#c2e3e5" stroke="#c2e3e5" stroke-width="0.4"/>
+                <polygon points="676.01,178.10 685.95,177.05 687.00,187.00 677.05,188.05" fill="#bfe1e4" stroke="#bfe1e4" stroke-width="0.4"/>
+                <polygon points="685.95,177.05 695.90,176.01 696.95,185.95 687.00,187.00" fill="#daefef" stroke="#daefef" stroke-width="0.4"/>
+                <polygon points="695.90,176.01 705.85,174.96 706.89,184.91 696.95,185.95" fill="#98ced4" stroke="#98ced4" stroke-width="0.4"/>
+                <polygon points="705.85,174.96 715.79,173.92 716.84,183.86 706.89,184.91" fill="#a8d6da" stroke="#a8d6da" stroke-width="0.4"/>
+                <polygon points="715.79,173.92 725.74,172.87 726.78,182.82 716.84,183.86" fill="#c3e4e6" stroke="#c3e4e6" stroke-width="0.4"/>
+                <polygon points="725.74,172.87 735.68,171.83 736.73,181.77 726.78,182.82" fill="#bfe1e4" stroke="#bfe1e4" stroke-width="0.4"/>
+                <polygon points="607.44,195.36 617.38,194.32 618.43,204.26 608.48,205.31" fill="#8bc7ce" stroke="#8bc7ce" stroke-width="0.4"/>
+                <polygon points="617.38,194.32 627.33,193.27 628.37,203.22 618.43,204.26" fill="#badfe2" stroke="#badfe2" stroke-width="0.4"/>
+                <polygon points="627.33,193.27 637.27,192.23 638.32,202.17 628.37,203.22" fill="#a5d4d9" stroke="#a5d4d9" stroke-width="0.4"/>
+                <polygon points="637.27,192.23 647.22,191.18 648.26,201.13 638.32,202.17" fill="#a0d2d7" stroke="#a0d2d7" stroke-width="0.4"/>
+                <polygon points="647.22,191.18 657.16,190.14 658.21,200.08 648.26,201.13" fill="#d0eaeb" stroke="#d0eaeb" stroke-width="0.4"/>
+                <polygon points="657.16,190.14 667.11,189.09 668.15,199.04 658.21,200.08" fill="#aed9dd" stroke="#aed9dd" stroke-width="0.4"/>
+                <polygon points="667.11,189.09 677.05,188.05 678.10,197.99 668.15,199.04" fill="#cde9ea" stroke="#cde9ea" stroke-width="0.4"/>
+                <polygon points="677.05,188.05 687.00,187.00 688.05,196.95 678.10,197.99" fill="#d9eeef" stroke="#d9eeef" stroke-width="0.4"/>
+                <polygon points="687.00,187.00 696.95,185.95 697.99,195.90 688.05,196.95" fill="#93ccd1" stroke="#93ccd1" stroke-width="0.4"/>
+                <polygon points="696.95,185.95 706.89,184.91 707.94,194.85 697.99,195.90" fill="#d7edee" stroke="#d7edee" stroke-width="0.4"/>
+                <polygon points="706.89,184.91 716.84,183.86 717.88,193.81 707.94,194.85" fill="#a2d3d8" stroke="#a2d3d8" stroke-width="0.4"/>
+                <polygon points="716.84,183.86 726.78,182.82 727.83,192.76 717.88,193.81" fill="#9cd0d5" stroke="#9cd0d5" stroke-width="0.4"/>
+                <polygon points="608.48,205.31 618.43,204.26 619.47,214.21 609.53,215.25" fill="#d2ebec" stroke="#d2ebec" stroke-width="0.4"/>
+                <polygon points="618.43,204.26 628.37,203.22 629.42,213.16 619.47,214.21" fill="#8cc8ce" stroke="#8cc8ce" stroke-width="0.4"/>
+                <polygon points="628.37,203.22 638.32,202.17 639.36,212.12 629.42,213.16" fill="#c1e2e5" stroke="#c1e2e5" stroke-width="0.4"/>
+                <polygon points="638.32,202.17 648.26,201.13 649.31,211.07 639.36,212.12" fill="#a7d5da" stroke="#a7d5da" stroke-width="0.4"/>
+                <polygon points="648.26,201.13 658.21,200.08 659.25,210.03 649.31,211.07" fill="#c7e6e7" stroke="#c7e6e7" stroke-width="0.4"/>
+                <polygon points="658.21,200.08 668.15,199.04 669.20,208.98 659.25,210.03" fill="#d2ebec" stroke="#d2ebec" stroke-width="0.4"/>
+                <polygon points="668.15,199.04 678.10,197.99 679.15,207.94 669.20,208.98" fill="#7cc0c8" stroke="#7cc0c8" stroke-width="0.4"/>
+                <polygon points="678.10,197.99 688.05,196.95 689.09,206.89 679.15,207.94" fill="#c5e5e6" stroke="#c5e5e6" stroke-width="0.4"/>
+                <polygon points="688.05,196.95 697.99,195.90 699.04,205.85 689.09,206.89" fill="#d5eced" stroke="#d5eced" stroke-width="0.4"/>
+                <polygon points="697.99,195.90 707.94,194.85 708.98,204.80 699.04,205.85" fill="#7abfc7" stroke="#7abfc7" stroke-width="0.4"/>
+                <polygon points="707.94,194.85 717.88,193.81 718.93,203.75 708.98,204.80" fill="#9acfd4" stroke="#9acfd4" stroke-width="0.4"/>
+                <polygon points="609.53,215.25 619.47,214.21 620.52,224.15 610.57,225.20" fill="#add9dc" stroke="#add9dc" stroke-width="0.4"/>
+                <polygon points="619.47,214.21 629.42,213.16 630.46,223.11 620.52,224.15" fill="#83c4cb" stroke="#83c4cb" stroke-width="0.4"/>
+                <polygon points="629.42,213.16 639.36,212.12 640.41,222.06 630.46,223.11" fill="#82c3ca" stroke="#82c3ca" stroke-width="0.4"/>
+                <polygon points="639.36,212.12 649.31,211.07 650.35,221.02 640.41,222.06" fill="#add9dc" stroke="#add9dc" stroke-width="0.4"/>
+                <polygon points="649.31,211.07 659.25,210.03 660.30,219.97 650.35,221.02" fill="#89c6cd" stroke="#89c6cd" stroke-width="0.4"/>
+                <polygon points="659.25,210.03 669.20,208.98 670.25,218.93 660.30,219.97" fill="#b3dcdf" stroke="#b3dcdf" stroke-width="0.4"/>
+                <polygon points="669.20,208.98 679.15,207.94 680.19,217.88 670.25,218.93" fill="#c7e6e7" stroke="#c7e6e7" stroke-width="0.4"/>
+                <polygon points="679.15,207.94 689.09,206.89 690.14,216.84 680.19,217.88" fill="#badfe2" stroke="#badfe2" stroke-width="0.4"/>
+                <polygon points="689.09,206.89 699.04,205.85 700.08,215.79 690.14,216.84" fill="#cde9ea" stroke="#cde9ea" stroke-width="0.4"/>
+                <polygon points="699.04,205.85 708.98,204.80 710.03,214.75 700.08,215.79" fill="#93ccd1" stroke="#93ccd1" stroke-width="0.4"/>
+                <polygon points="610.57,225.20 620.52,224.15 621.56,234.10 611.62,235.14" fill="#a0d2d7" stroke="#a0d2d7" stroke-width="0.4"/>
+                <polygon points="620.52,224.15 630.46,223.11 631.51,233.05 621.56,234.10" fill="#bbdfe2" stroke="#bbdfe2" stroke-width="0.4"/>
+                <polygon points="630.46,223.11 640.41,222.06 641.46,232.01 631.51,233.05" fill="#8ec9cf" stroke="#8ec9cf" stroke-width="0.4"/>
+                <polygon points="640.41,222.06 650.35,221.02 651.40,230.96 641.46,232.01" fill="#7cc0c8" stroke="#7cc0c8" stroke-width="0.4"/>
+                <polygon points="650.35,221.02 660.30,219.97 661.35,229.92 651.40,230.96" fill="#a8d6da" stroke="#a8d6da" stroke-width="0.4"/>
+                <polygon points="660.30,219.97 670.25,218.93 671.29,228.87 661.35,229.92" fill="#d7edee" stroke="#d7edee" stroke-width="0.4"/>
+                <polygon points="670.25,218.93 680.19,217.88 681.24,227.83 671.29,228.87" fill="#aed9dd" stroke="#aed9dd" stroke-width="0.4"/>
+                <polygon points="680.19,217.88 690.14,216.84 691.18,226.78 681.24,227.83" fill="#d3ebec" stroke="#d3ebec" stroke-width="0.4"/>
+                <polygon points="690.14,216.84 700.08,215.79 701.13,225.74 691.18,226.78" fill="#aad7db" stroke="#aad7db" stroke-width="0.4"/>
+                <polygon points="611.62,235.14 621.56,234.10 622.61,244.04 612.66,245.09" fill="#bbdfe2" stroke="#bbdfe2" stroke-width="0.4"/>
+                <polygon points="621.56,234.10 631.51,233.05 632.56,243.00 622.61,244.04" fill="#8dc8cf" stroke="#8dc8cf" stroke-width="0.4"/>
+                <polygon points="631.51,233.05 641.46,232.01 642.50,241.95 632.56,243.00" fill="#daefef" stroke="#daefef" stroke-width="0.4"/>
+                <polygon points="641.46,232.01 651.40,230.96 652.45,240.91 642.50,241.95" fill="#c4e4e6" stroke="#c4e4e6" stroke-width="0.4"/>
+                <polygon points="651.40,230.96 661.35,229.92 662.39,239.86 652.45,240.91" fill="#abd8db" stroke="#abd8db" stroke-width="0.4"/>
+                <polygon points="661.35,229.92 671.29,228.87 672.34,238.82 662.39,239.86" fill="#95cdd2" stroke="#95cdd2" stroke-width="0.4"/>
+                <polygon points="671.29,228.87 681.24,227.83 682.28,237.77 672.34,238.82" fill="#8dc8cf" stroke="#8dc8cf" stroke-width="0.4"/>
+                <polygon points="681.24,227.83 691.18,226.78 692.23,236.73 682.28,237.77" fill="#b4dcdf" stroke="#b4dcdf" stroke-width="0.4"/>
+                <polygon points="612.66,245.09 622.61,244.04 623.66,253.99 613.71,255.03" fill="#91cad0" stroke="#91cad0" stroke-width="0.4"/>
+                <polygon points="622.61,244.04 632.56,243.00 633.60,252.94 623.66,253.99" fill="#c4e4e6" stroke="#c4e4e6" stroke-width="0.4"/>
+                <polygon points="632.56,243.00 642.50,241.95 643.55,251.90 633.60,252.94" fill="#9cd0d5" stroke="#9cd0d5" stroke-width="0.4"/>
+                <polygon points="642.50,241.95 652.45,240.91 653.49,250.85 643.55,251.90" fill="#afdadd" stroke="#afdadd" stroke-width="0.4"/>
+                <polygon points="652.45,240.91 662.39,239.86 663.44,249.81 653.49,250.85" fill="#92cbd1" stroke="#92cbd1" stroke-width="0.4"/>
+                <polygon points="662.39,239.86 672.34,238.82 673.38,248.76 663.44,249.81" fill="#9cd0d5" stroke="#9cd0d5" stroke-width="0.4"/>
+                <polygon points="672.34,238.82 682.28,237.77 683.33,247.72 673.38,248.76" fill="#d9eeef" stroke="#d9eeef" stroke-width="0.4"/>
+                <polygon points="613.71,255.03 623.66,253.99 624.70,263.93 614.76,264.98" fill="#d2ebec" stroke="#d2ebec" stroke-width="0.4"/>
+                <polygon points="623.66,253.99 633.60,252.94 634.65,262.89 624.70,263.93" fill="#bce0e2" stroke="#bce0e2" stroke-width="0.4"/>
+                <polygon points="633.60,252.94 643.55,251.90 644.59,261.84 634.65,262.89" fill="#c3e4e6" stroke="#c3e4e6" stroke-width="0.4"/>
+                <polygon points="643.55,251.90 653.49,250.85 654.54,260.80 644.59,261.84" fill="#d2ebec" stroke="#d2ebec" stroke-width="0.4"/>
+                <polygon points="653.49,250.85 663.44,249.81 664.48,259.75 654.54,260.80" fill="#9cd0d5" stroke="#9cd0d5" stroke-width="0.4"/>
+                <polygon points="663.44,249.81 673.38,248.76 674.43,258.71 664.48,259.75" fill="#c7e6e7" stroke="#c7e6e7" stroke-width="0.4"/>
+                <path d="M 584.81 75.74 L 609.90 314.42 M 594.76 74.69 L 619.84 313.38 M 604.70 73.65 L 629.79 312.33 M 614.65 72.60 L 639.73 311.29 M 624.59 71.56 L 649.68 310.24 M 634.54 70.51 L 659.62 309.20 M 644.48 69.47 L 669.57 308.15 M 654.43 68.42 L 679.51 307.11 M 664.37 67.38 L 689.46 306.06 M 674.32 66.33 L 699.40 305.02 M 684.26 65.29 L 709.35 303.97 M 694.21 64.24 L 719.29 302.93 M 704.15 63.20 L 729.24 301.88 M 714.10 62.15 L 739.18 300.84 M 724.04 61.10 L 749.13 299.79 M 733.99 60.06 L 759.08 298.74 M 743.93 59.01 L 769.02 297.70 M 753.88 57.97 L 778.97 296.65 M 763.82 56.92 L 788.91 295.61 M 773.77 55.88 L 798.86 294.56 M 546.03 121.38 L 811.24 93.50 M 547.08 131.32 L 812.29 103.45 M 548.13 141.27 L 813.33 113.39 M 549.17 151.21 L 814.38 123.34 M 550.22 161.16 L 815.42 133.28 M 551.26 171.10 L 816.47 143.23 M 552.31 181.05 L 817.51 153.17 M 553.35 190.99 L 818.56 163.12 M 554.40 200.94 L 819.60 173.06 M 555.44 210.88 L 820.65 183.01 M 556.49 220.83 L 821.69 192.95 M 557.53 230.77 L 822.74 202.90 M 558.58 240.72 L 823.78 212.84 M 559.62 250.66 L 824.83 222.79 M 560.67 260.61 L 825.87 232.73 M 561.71 270.55 L 826.92 242.68 M 562.76 280.50 L 827.97 252.62 M 563.80 290.44 L 829.01 262.57" stroke="#8a9a9e" stroke-width="0.5" opacity="0.7" fill="none"/>
+                </g>
+                <rect x="636" y="136" width="102" height="102" fill="none" stroke="#8a9a9e" stroke-width="1.5"/>
+                <path d="M 657 147 V 227 M 667 147 V 227 M 677 147 V 227 M 687 147 V 227 M 697 147 V 227 M 707 147 V 227 M 717 147 V 227 M 647 157 H 727 M 647 167 H 727 M 647 177 H 727 M 647 187 H 727 M 647 197 H 727 M 647 207 H 727 M 647 217 H 727" stroke="#c17a2e" stroke-width="0.6" opacity="0.8" fill="none"/>
+                <rect x="647" y="147" width="80" height="80" fill="none" stroke="#c17a2e" stroke-width="2"/>
+                <path d="M 741 187 H 762.4" stroke="#142428" stroke-width="1.5" fill="none" marker-end="url(#tg-arrow-ink-base)"/>
+                <text x="811.0" y="104" text-anchor="middle" fill="#4a6066" font-family="IBM Plex Mono, monospace" font-size="11">WarpedVRT with</text>
+                <text x="811.0" y="116" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11"><tspan fill="#4a6066">reprojected </tspan><tspan fill="#8a9a9e">COG</tspan></text>
+                <text x="811.0" y="128" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11"><tspan fill="#4a6066">within </tspan><tspan fill="#c17a2e">tile</tspan><tspan fill="#4a6066"> bounds</tspan></text>
+                <rect x="771" y="147" width="10" height="10" fill="#8fc9d0"/>
+                <rect x="781" y="147" width="10" height="10" fill="#d3ebec"/>
+                <rect x="791" y="147" width="10" height="10" fill="#d6eded"/>
+                <rect x="801" y="147" width="10" height="10" fill="#d1eaeb"/>
+                <rect x="811" y="147" width="10" height="10" fill="#d4ecec"/>
+                <rect x="821" y="147" width="10" height="10" fill="#b2dbde"/>
+                <rect x="831" y="147" width="10" height="10" fill="#99cfd4"/>
+                <rect x="841" y="147" width="10" height="10" fill="#78bec6"/>
+                <rect x="771" y="157" width="10" height="10" fill="#dbeff0"/>
+                <rect x="781" y="157" width="10" height="10" fill="#daefef"/>
+                <rect x="791" y="157" width="10" height="10" fill="#bde0e3"/>
+                <rect x="801" y="157" width="10" height="10" fill="#84c4cb"/>
+                <rect x="811" y="157" width="10" height="10" fill="#cce8e9"/>
+                <rect x="821" y="157" width="10" height="10" fill="#cbe8e9"/>
+                <rect x="831" y="157" width="10" height="10" fill="#aed9dd"/>
+                <rect x="841" y="157" width="10" height="10" fill="#b5dde0"/>
+                <rect x="771" y="167" width="10" height="10" fill="#b9dee1"/>
+                <rect x="781" y="167" width="10" height="10" fill="#d8eeee"/>
+                <rect x="791" y="167" width="10" height="10" fill="#dbeff0"/>
+                <rect x="801" y="167" width="10" height="10" fill="#a6d5d9"/>
+                <rect x="811" y="167" width="10" height="10" fill="#a9d6db"/>
+                <rect x="821" y="167" width="10" height="10" fill="#c8e6e8"/>
+                <rect x="831" y="167" width="10" height="10" fill="#cbe8e9"/>
+                <rect x="841" y="167" width="10" height="10" fill="#cee9ea"/>
+                <rect x="771" y="177" width="10" height="10" fill="#83c4cb"/>
+                <rect x="781" y="177" width="10" height="10" fill="#a7d5da"/>
+                <rect x="791" y="177" width="10" height="10" fill="#c2e3e5"/>
+                <rect x="801" y="177" width="10" height="10" fill="#bfe1e4"/>
+                <rect x="811" y="177" width="10" height="10" fill="#daefef"/>
+                <rect x="821" y="177" width="10" height="10" fill="#98ced4"/>
+                <rect x="831" y="177" width="10" height="10" fill="#a8d6da"/>
+                <rect x="841" y="177" width="10" height="10" fill="#c3e4e6"/>
+                <rect x="771" y="187" width="10" height="10" fill="#d0eaeb"/>
+                <rect x="781" y="187" width="10" height="10" fill="#aed9dd"/>
+                <rect x="791" y="187" width="10" height="10" fill="#cde9ea"/>
+                <rect x="801" y="187" width="10" height="10" fill="#d9eeef"/>
+                <rect x="811" y="187" width="10" height="10" fill="#93ccd1"/>
+                <rect x="821" y="187" width="10" height="10" fill="#d7edee"/>
+                <rect x="831" y="187" width="10" height="10" fill="#a2d3d8"/>
+                <rect x="841" y="187" width="10" height="10" fill="#9cd0d5"/>
+                <rect x="771" y="197" width="10" height="10" fill="#c7e6e7"/>
+                <rect x="781" y="197" width="10" height="10" fill="#d2ebec"/>
+                <rect x="791" y="197" width="10" height="10" fill="#7cc0c8"/>
+                <rect x="801" y="197" width="10" height="10" fill="#c5e5e6"/>
+                <rect x="811" y="197" width="10" height="10" fill="#d5eced"/>
+                <rect x="821" y="197" width="10" height="10" fill="#7abfc7"/>
+                <rect x="831" y="197" width="10" height="10" fill="#9acfd4"/>
+                <rect x="841" y="197" width="10" height="10" fill="#f7fafa"/>
+                <rect x="771" y="207" width="10" height="10" fill="#89c6cd"/>
+                <rect x="781" y="207" width="10" height="10" fill="#b3dcdf"/>
+                <rect x="791" y="207" width="10" height="10" fill="#c7e6e7"/>
+                <rect x="801" y="207" width="10" height="10" fill="#badfe2"/>
+                <rect x="811" y="207" width="10" height="10" fill="#cde9ea"/>
+                <rect x="821" y="207" width="10" height="10" fill="#93ccd1"/>
+                <rect x="831" y="207" width="10" height="10" fill="#f7fafa"/>
+                <rect x="841" y="207" width="10" height="10" fill="#f7fafa"/>
+                <rect x="771" y="217" width="10" height="10" fill="#a8d6da"/>
+                <rect x="781" y="217" width="10" height="10" fill="#d7edee"/>
+                <rect x="791" y="217" width="10" height="10" fill="#aed9dd"/>
+                <rect x="801" y="217" width="10" height="10" fill="#d3ebec"/>
+                <rect x="811" y="217" width="10" height="10" fill="#aad7db"/>
+                <rect x="821" y="217" width="10" height="10" fill="#f7fafa"/>
+                <rect x="831" y="217" width="10" height="10" fill="#f7fafa"/>
+                <rect x="841" y="217" width="10" height="10" fill="#f7fafa"/>
+                <path d="M 781 147 V 227 M 791 147 V 227 M 801 147 V 227 M 811 147 V 227 M 821 147 V 227 M 831 147 V 227 M 841 147 V 227 M 771 157 H 851 M 771 167 H 851 M 771 177 H 851 M 771 187 H 851 M 771 197 H 851 M 771 207 H 851 M 771 217 H 851" stroke="#c17a2e" stroke-width="0.6" opacity="0.8" fill="none"/>
+                <rect x="771" y="147" width="80" height="80" fill="none" stroke="#c17a2e" stroke-width="2"/>
+                <text x="750" y="304" text-anchor="middle" font-family="Figtree, system-ui, sans-serif" font-size="13"><tspan fill="#4a6066">The </tspan><tspan fill="#8a9a9e">COG</tspan><tspan fill="#4a6066"> is reprojected to Web Mercator</tspan></text>
+                <text x="750" y="319" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">with nearest neighbor resampling within</text>
+                <text x="750" y="334" text-anchor="middle" font-family="Figtree, system-ui, sans-serif" font-size="13"><tspan fill="#4a6066">the </tspan><tspan fill="#c17a2e">tile</tspan><tspan fill="#4a6066"> bounds. The coarsest overview</tspan></text>
+                <text x="750" y="349" text-anchor="middle" font-family="Figtree, system-ui, sans-serif" font-size="13"><tspan fill="#4a6066">less coarse than the </tspan><tspan fill="#c17a2e">tile</tspan><tspan fill="#4a6066"> resolution is</tspan></text>
+                <text x="750" y="364" text-anchor="middle" font-family="Figtree, system-ui, sans-serif" font-size="13"><tspan fill="#4a6066">used instead of the raw </tspan><tspan fill="#8a9a9e">COG</tspan><tspan fill="#4a6066"> pixels. The</tspan></text>
+                <text x="750" y="379" text-anchor="middle" font-family="Figtree, system-ui, sans-serif" font-size="13"><tspan fill="#4a6066">256 × 256 </tspan><tspan fill="#c17a2e">tile</tspan><tspan fill="#4a6066"> is shown as 8 × 8 here.</tspan></text>
+              </g>
+            </g>
+            <g class="tile-step-4">
+              <g>
+                <rect x="920" y="40" width="260" height="382" rx="10" fill="#ffffff" stroke="rgba(20,36,40,0.12)" stroke-width="1.5"/>
+                <circle cx="942" cy="62" r="11" fill="#156875"/>
+                <text x="942" y="66.5" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600">4</text>
+                <text x="1050" y="67" text-anchor="middle" fill="#0a3d45" font-family="Bricolage Grotesque, Georgia, serif" font-size="15" font-weight="700">Render the tile</text>
+                <text x="1050" y="104" text-anchor="middle" fill="#142428" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">≥3 bands</text>
+                <g transform="translate(6 0)">
+                <rect x="940" y="112.0" width="6" height="6" fill="#8f2424"/>
+                <rect x="946" y="112.0" width="6" height="6" fill="#d33535"/>
+                <rect x="952" y="112.0" width="6" height="6" fill="#d63636"/>
+                <rect x="958" y="112.0" width="6" height="6" fill="#d13434"/>
+                <rect x="964" y="112.0" width="6" height="6" fill="#d43535"/>
+                <rect x="970" y="112.0" width="6" height="6" fill="#b22c2c"/>
+                <rect x="976" y="112.0" width="6" height="6" fill="#992626"/>
+                <rect x="982" y="112.0" width="6" height="6" fill="#781e1e"/>
+                <rect x="940" y="118.0" width="6" height="6" fill="#db3737"/>
+                <rect x="946" y="118.0" width="6" height="6" fill="#da3636"/>
+                <rect x="952" y="118.0" width="6" height="6" fill="#bd2f2f"/>
+                <rect x="958" y="118.0" width="6" height="6" fill="#842121"/>
+                <rect x="964" y="118.0" width="6" height="6" fill="#cc3333"/>
+                <rect x="970" y="118.0" width="6" height="6" fill="#cb3333"/>
+                <rect x="976" y="118.0" width="6" height="6" fill="#ae2c2c"/>
+                <rect x="982" y="118.0" width="6" height="6" fill="#b52d2d"/>
+                <rect x="940" y="124.0" width="6" height="6" fill="#b92e2e"/>
+                <rect x="946" y="124.0" width="6" height="6" fill="#d83636"/>
+                <rect x="952" y="124.0" width="6" height="6" fill="#db3737"/>
+                <rect x="958" y="124.0" width="6" height="6" fill="#a62a2a"/>
+                <rect x="964" y="124.0" width="6" height="6" fill="#a92a2a"/>
+                <rect x="970" y="124.0" width="6" height="6" fill="#c83232"/>
+                <rect x="976" y="124.0" width="6" height="6" fill="#cb3333"/>
+                <rect x="982" y="124.0" width="6" height="6" fill="#ce3434"/>
+                <rect x="940" y="130.0" width="6" height="6" fill="#832121"/>
+                <rect x="946" y="130.0" width="6" height="6" fill="#a72a2a"/>
+                <rect x="952" y="130.0" width="6" height="6" fill="#c23030"/>
+                <rect x="958" y="130.0" width="6" height="6" fill="#bf3030"/>
+                <rect x="964" y="130.0" width="6" height="6" fill="#da3636"/>
+                <rect x="970" y="130.0" width="6" height="6" fill="#982626"/>
+                <rect x="976" y="130.0" width="6" height="6" fill="#a82a2a"/>
+                <rect x="982" y="130.0" width="6" height="6" fill="#c33131"/>
+                <rect x="940" y="136.0" width="6" height="6" fill="#d03434"/>
+                <rect x="946" y="136.0" width="6" height="6" fill="#ae2c2c"/>
+                <rect x="952" y="136.0" width="6" height="6" fill="#cd3333"/>
+                <rect x="958" y="136.0" width="6" height="6" fill="#d93636"/>
+                <rect x="964" y="136.0" width="6" height="6" fill="#932525"/>
+                <rect x="970" y="136.0" width="6" height="6" fill="#d73636"/>
+                <rect x="976" y="136.0" width="6" height="6" fill="#a22828"/>
+                <rect x="982" y="136.0" width="6" height="6" fill="#9c2727"/>
+                <rect x="940" y="142.0" width="6" height="6" fill="#c73232"/>
+                <rect x="946" y="142.0" width="6" height="6" fill="#d23434"/>
+                <rect x="952" y="142.0" width="6" height="6" fill="#7c1f1f"/>
+                <rect x="958" y="142.0" width="6" height="6" fill="#c53131"/>
+                <rect x="964" y="142.0" width="6" height="6" fill="#d53535"/>
+                <rect x="970" y="142.0" width="6" height="6" fill="#7a1e1e"/>
+                <rect x="976" y="142.0" width="6" height="6" fill="#9a2626"/>
+                <rect x="982" y="142.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="940" y="148.0" width="6" height="6" fill="#892222"/>
+                <rect x="946" y="148.0" width="6" height="6" fill="#b32d2d"/>
+                <rect x="952" y="148.0" width="6" height="6" fill="#c73232"/>
+                <rect x="958" y="148.0" width="6" height="6" fill="#ba2e2e"/>
+                <rect x="964" y="148.0" width="6" height="6" fill="#cd3333"/>
+                <rect x="970" y="148.0" width="6" height="6" fill="#932525"/>
+                <rect x="976" y="148.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="982" y="148.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="940" y="154.0" width="6" height="6" fill="#a82a2a"/>
+                <rect x="946" y="154.0" width="6" height="6" fill="#d73636"/>
+                <rect x="952" y="154.0" width="6" height="6" fill="#ae2c2c"/>
+                <rect x="958" y="154.0" width="6" height="6" fill="#d33535"/>
+                <rect x="964" y="154.0" width="6" height="6" fill="#aa2a2a"/>
+                <rect x="970" y="154.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="976" y="154.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="982" y="154.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="940" y="112.0" width="48" height="48" fill="none" stroke="#c17a2e" stroke-width="1.5"/>
+                <rect x="950" y="118.0" width="6" height="6" fill="#32c932"/>
+                <rect x="956" y="118.0" width="6" height="6" fill="#3beb3b"/>
+                <rect x="962" y="118.0" width="6" height="6" fill="#3bed3b"/>
+                <rect x="968" y="118.0" width="6" height="6" fill="#3aea3a"/>
+                <rect x="974" y="118.0" width="6" height="6" fill="#3bec3b"/>
+                <rect x="980" y="118.0" width="6" height="6" fill="#37db37"/>
+                <rect x="986" y="118.0" width="6" height="6" fill="#34cf34"/>
+                <rect x="992" y="118.0" width="6" height="6" fill="#30be30"/>
+                <rect x="950" y="124.0" width="6" height="6" fill="#3cef3c"/>
+                <rect x="956" y="124.0" width="6" height="6" fill="#3cef3c"/>
+                <rect x="962" y="124.0" width="6" height="6" fill="#38e038"/>
+                <rect x="968" y="124.0" width="6" height="6" fill="#31c431"/>
+                <rect x="974" y="124.0" width="6" height="6" fill="#3ae83a"/>
+                <rect x="980" y="124.0" width="6" height="6" fill="#3ae83a"/>
+                <rect x="986" y="124.0" width="6" height="6" fill="#36d936"/>
+                <rect x="992" y="124.0" width="6" height="6" fill="#37dd37"/>
+                <rect x="950" y="130.0" width="6" height="6" fill="#38de38"/>
+                <rect x="956" y="130.0" width="6" height="6" fill="#3cee3c"/>
+                <rect x="962" y="130.0" width="6" height="6" fill="#3cef3c"/>
+                <rect x="968" y="130.0" width="6" height="6" fill="#35d535"/>
+                <rect x="974" y="130.0" width="6" height="6" fill="#36d636"/>
+                <rect x="980" y="130.0" width="6" height="6" fill="#3ae63a"/>
+                <rect x="986" y="130.0" width="6" height="6" fill="#3ae83a"/>
+                <rect x="992" y="130.0" width="6" height="6" fill="#3ae93a"/>
+                <rect x="950" y="136.0" width="6" height="6" fill="#31c431"/>
+                <rect x="956" y="136.0" width="6" height="6" fill="#35d535"/>
+                <rect x="962" y="136.0" width="6" height="6" fill="#39e339"/>
+                <rect x="968" y="136.0" width="6" height="6" fill="#38e138"/>
+                <rect x="974" y="136.0" width="6" height="6" fill="#3cef3c"/>
+                <rect x="980" y="136.0" width="6" height="6" fill="#34ce34"/>
+                <rect x="986" y="136.0" width="6" height="6" fill="#36d636"/>
+                <rect x="992" y="136.0" width="6" height="6" fill="#39e439"/>
+                <rect x="950" y="142.0" width="6" height="6" fill="#3aea3a"/>
+                <rect x="956" y="142.0" width="6" height="6" fill="#36d936"/>
+                <rect x="962" y="142.0" width="6" height="6" fill="#3ae93a"/>
+                <rect x="968" y="142.0" width="6" height="6" fill="#3cee3c"/>
+                <rect x="974" y="142.0" width="6" height="6" fill="#33cc33"/>
+                <rect x="980" y="142.0" width="6" height="6" fill="#3bed3b"/>
+                <rect x="986" y="142.0" width="6" height="6" fill="#35d335"/>
+                <rect x="992" y="142.0" width="6" height="6" fill="#34d034"/>
+                <rect x="950" y="148.0" width="6" height="6" fill="#3ae63a"/>
+                <rect x="956" y="148.0" width="6" height="6" fill="#3beb3b"/>
+                <rect x="962" y="148.0" width="6" height="6" fill="#30c030"/>
+                <rect x="968" y="148.0" width="6" height="6" fill="#39e539"/>
+                <rect x="974" y="148.0" width="6" height="6" fill="#3bec3b"/>
+                <rect x="980" y="148.0" width="6" height="6" fill="#30bf30"/>
+                <rect x="986" y="148.0" width="6" height="6" fill="#34cf34"/>
+                <rect x="992" y="148.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="950" y="154.0" width="6" height="6" fill="#32c632"/>
+                <rect x="956" y="154.0" width="6" height="6" fill="#37dc37"/>
+                <rect x="962" y="154.0" width="6" height="6" fill="#3ae63a"/>
+                <rect x="968" y="154.0" width="6" height="6" fill="#38df38"/>
+                <rect x="974" y="154.0" width="6" height="6" fill="#3ae93a"/>
+                <rect x="980" y="154.0" width="6" height="6" fill="#33cc33"/>
+                <rect x="986" y="154.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="992" y="154.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="950" y="160.0" width="6" height="6" fill="#36d636"/>
+                <rect x="956" y="160.0" width="6" height="6" fill="#3bed3b"/>
+                <rect x="962" y="160.0" width="6" height="6" fill="#36d936"/>
+                <rect x="968" y="160.0" width="6" height="6" fill="#3beb3b"/>
+                <rect x="974" y="160.0" width="6" height="6" fill="#36d736"/>
+                <rect x="980" y="160.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="986" y="160.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="992" y="160.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="950" y="118.0" width="48" height="48" fill="none" stroke="#c17a2e" stroke-width="1.5"/>
+                <rect x="960" y="124.0" width="6" height="6" fill="#3434d0"/>
+                <rect x="966" y="124.0" width="6" height="6" fill="#3b3bec"/>
+                <rect x="972" y="124.0" width="6" height="6" fill="#3b3bed"/>
+                <rect x="978" y="124.0" width="6" height="6" fill="#3b3beb"/>
+                <rect x="984" y="124.0" width="6" height="6" fill="#3b3bec"/>
+                <rect x="990" y="124.0" width="6" height="6" fill="#3838de"/>
+                <rect x="996" y="124.0" width="6" height="6" fill="#3535d4"/>
+                <rect x="1002" y="124.0" width="6" height="6" fill="#3232c6"/>
+                <rect x="960" y="130.0" width="6" height="6" fill="#3c3cf0"/>
+                <rect x="966" y="130.0" width="6" height="6" fill="#3c3cef"/>
+                <rect x="972" y="130.0" width="6" height="6" fill="#3939e3"/>
+                <rect x="978" y="130.0" width="6" height="6" fill="#3333cb"/>
+                <rect x="984" y="130.0" width="6" height="6" fill="#3a3ae9"/>
+                <rect x="990" y="130.0" width="6" height="6" fill="#3a3ae9"/>
+                <rect x="996" y="130.0" width="6" height="6" fill="#3737dd"/>
+                <rect x="1002" y="130.0" width="6" height="6" fill="#3838e0"/>
+                <rect x="960" y="136.0" width="6" height="6" fill="#3838e1"/>
+                <rect x="966" y="136.0" width="6" height="6" fill="#3c3cee"/>
+                <rect x="972" y="136.0" width="6" height="6" fill="#3c3cf0"/>
+                <rect x="978" y="136.0" width="6" height="6" fill="#3636d9"/>
+                <rect x="984" y="136.0" width="6" height="6" fill="#3737db"/>
+                <rect x="990" y="136.0" width="6" height="6" fill="#3a3ae8"/>
+                <rect x="996" y="136.0" width="6" height="6" fill="#3a3ae9"/>
+                <rect x="1002" y="136.0" width="6" height="6" fill="#3a3aea"/>
+                <rect x="960" y="142.0" width="6" height="6" fill="#3333cb"/>
+                <rect x="966" y="142.0" width="6" height="6" fill="#3636da"/>
+                <rect x="972" y="142.0" width="6" height="6" fill="#3939e5"/>
+                <rect x="978" y="142.0" width="6" height="6" fill="#3939e4"/>
+                <rect x="984" y="142.0" width="6" height="6" fill="#3c3cef"/>
+                <rect x="990" y="142.0" width="6" height="6" fill="#3535d4"/>
+                <rect x="996" y="142.0" width="6" height="6" fill="#3636da"/>
+                <rect x="1002" y="142.0" width="6" height="6" fill="#3a3ae6"/>
+                <rect x="960" y="148.0" width="6" height="6" fill="#3b3beb"/>
+                <rect x="966" y="148.0" width="6" height="6" fill="#3737dd"/>
+                <rect x="972" y="148.0" width="6" height="6" fill="#3a3aea"/>
+                <rect x="978" y="148.0" width="6" height="6" fill="#3c3cef"/>
+                <rect x="984" y="148.0" width="6" height="6" fill="#3434d1"/>
+                <rect x="990" y="148.0" width="6" height="6" fill="#3c3cee"/>
+                <rect x="996" y="148.0" width="6" height="6" fill="#3636d8"/>
+                <rect x="1002" y="148.0" width="6" height="6" fill="#3535d5"/>
+                <rect x="960" y="154.0" width="6" height="6" fill="#3a3ae7"/>
+                <rect x="966" y="154.0" width="6" height="6" fill="#3b3bec"/>
+                <rect x="972" y="154.0" width="6" height="6" fill="#3232c8"/>
+                <rect x="978" y="154.0" width="6" height="6" fill="#3a3ae6"/>
+                <rect x="984" y="154.0" width="6" height="6" fill="#3b3bed"/>
+                <rect x="990" y="154.0" width="6" height="6" fill="#3232c7"/>
+                <rect x="996" y="154.0" width="6" height="6" fill="#3535d4"/>
+                <rect x="1002" y="154.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="960" y="160.0" width="6" height="6" fill="#3333cd"/>
+                <rect x="966" y="160.0" width="6" height="6" fill="#3838df"/>
+                <rect x="972" y="160.0" width="6" height="6" fill="#3a3ae7"/>
+                <rect x="978" y="160.0" width="6" height="6" fill="#3838e2"/>
+                <rect x="984" y="160.0" width="6" height="6" fill="#3a3aea"/>
+                <rect x="990" y="160.0" width="6" height="6" fill="#3434d1"/>
+                <rect x="996" y="160.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1002" y="160.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="960" y="166.0" width="6" height="6" fill="#3636da"/>
+                <rect x="966" y="166.0" width="6" height="6" fill="#3c3cee"/>
+                <rect x="972" y="166.0" width="6" height="6" fill="#3737dd"/>
+                <rect x="978" y="166.0" width="6" height="6" fill="#3b3bec"/>
+                <rect x="984" y="166.0" width="6" height="6" fill="#3737db"/>
+                <rect x="990" y="166.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="996" y="166.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1002" y="166.0" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="960" y="124.0" width="48" height="48" fill="none" stroke="#c17a2e" stroke-width="1.5"/>
+                <text x="974" y="190" text-anchor="middle" fill="#4a6066" font-family="IBM Plex Mono, monospace" font-size="11">bands 1·2·3</text>
+                <path d="M 1018 142 H 1084.4" stroke="#142428" stroke-width="1.5" fill="none" marker-end="url(#tg-arrow-ink-base)"/>
+                <rect x="1100" y="118" width="6" height="6" fill="#8fc9d0"/>
+                <rect x="1106" y="118" width="6" height="6" fill="#d3ebec"/>
+                <rect x="1112" y="118" width="6" height="6" fill="#d6eded"/>
+                <rect x="1118" y="118" width="6" height="6" fill="#d1eaeb"/>
+                <rect x="1124" y="118" width="6" height="6" fill="#d4ecec"/>
+                <rect x="1130" y="118" width="6" height="6" fill="#b2dbde"/>
+                <rect x="1136" y="118" width="6" height="6" fill="#99cfd4"/>
+                <rect x="1142" y="118" width="6" height="6" fill="#78bec6"/>
+                <rect x="1100" y="124" width="6" height="6" fill="#dbeff0"/>
+                <rect x="1106" y="124" width="6" height="6" fill="#daefef"/>
+                <rect x="1112" y="124" width="6" height="6" fill="#bde0e3"/>
+                <rect x="1118" y="124" width="6" height="6" fill="#84c4cb"/>
+                <rect x="1124" y="124" width="6" height="6" fill="#cce8e9"/>
+                <rect x="1130" y="124" width="6" height="6" fill="#cbe8e9"/>
+                <rect x="1136" y="124" width="6" height="6" fill="#aed9dd"/>
+                <rect x="1142" y="124" width="6" height="6" fill="#b5dde0"/>
+                <rect x="1100" y="130" width="6" height="6" fill="#b9dee1"/>
+                <rect x="1106" y="130" width="6" height="6" fill="#d8eeee"/>
+                <rect x="1112" y="130" width="6" height="6" fill="#dbeff0"/>
+                <rect x="1118" y="130" width="6" height="6" fill="#a6d5d9"/>
+                <rect x="1124" y="130" width="6" height="6" fill="#a9d6db"/>
+                <rect x="1130" y="130" width="6" height="6" fill="#c8e6e8"/>
+                <rect x="1136" y="130" width="6" height="6" fill="#cbe8e9"/>
+                <rect x="1142" y="130" width="6" height="6" fill="#cee9ea"/>
+                <rect x="1100" y="136" width="6" height="6" fill="#83c4cb"/>
+                <rect x="1106" y="136" width="6" height="6" fill="#a7d5da"/>
+                <rect x="1112" y="136" width="6" height="6" fill="#c2e3e5"/>
+                <rect x="1118" y="136" width="6" height="6" fill="#bfe1e4"/>
+                <rect x="1124" y="136" width="6" height="6" fill="#daefef"/>
+                <rect x="1130" y="136" width="6" height="6" fill="#98ced4"/>
+                <rect x="1136" y="136" width="6" height="6" fill="#a8d6da"/>
+                <rect x="1142" y="136" width="6" height="6" fill="#c3e4e6"/>
+                <rect x="1100" y="142" width="6" height="6" fill="#d0eaeb"/>
+                <rect x="1106" y="142" width="6" height="6" fill="#aed9dd"/>
+                <rect x="1112" y="142" width="6" height="6" fill="#cde9ea"/>
+                <rect x="1118" y="142" width="6" height="6" fill="#d9eeef"/>
+                <rect x="1124" y="142" width="6" height="6" fill="#93ccd1"/>
+                <rect x="1130" y="142" width="6" height="6" fill="#d7edee"/>
+                <rect x="1136" y="142" width="6" height="6" fill="#a2d3d8"/>
+                <rect x="1142" y="142" width="6" height="6" fill="#9cd0d5"/>
+                <rect x="1100" y="148" width="6" height="6" fill="#c7e6e7"/>
+                <rect x="1106" y="148" width="6" height="6" fill="#d2ebec"/>
+                <rect x="1112" y="148" width="6" height="6" fill="#7cc0c8"/>
+                <rect x="1118" y="148" width="6" height="6" fill="#c5e5e6"/>
+                <rect x="1124" y="148" width="6" height="6" fill="#d5eced"/>
+                <rect x="1130" y="148" width="6" height="6" fill="#7abfc7"/>
+                <rect x="1136" y="148" width="6" height="6" fill="#9acfd4"/>
+                <rect x="1142" y="148" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1100" y="154" width="6" height="6" fill="#89c6cd"/>
+                <rect x="1106" y="154" width="6" height="6" fill="#b3dcdf"/>
+                <rect x="1112" y="154" width="6" height="6" fill="#c7e6e7"/>
+                <rect x="1118" y="154" width="6" height="6" fill="#badfe2"/>
+                <rect x="1124" y="154" width="6" height="6" fill="#cde9ea"/>
+                <rect x="1130" y="154" width="6" height="6" fill="#93ccd1"/>
+                <rect x="1136" y="154" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1142" y="154" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1100" y="160" width="6" height="6" fill="#a8d6da"/>
+                <rect x="1106" y="160" width="6" height="6" fill="#d7edee"/>
+                <rect x="1112" y="160" width="6" height="6" fill="#aed9dd"/>
+                <rect x="1118" y="160" width="6" height="6" fill="#d3ebec"/>
+                <rect x="1124" y="160" width="6" height="6" fill="#aad7db"/>
+                <rect x="1130" y="160" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1136" y="160" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1142" y="160" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1100" y="118" width="48" height="48" fill="none" stroke="#c17a2e" stroke-width="1.5"/>
+                <text x="1124" y="180" text-anchor="middle" fill="#4a6066" font-family="IBM Plex Mono, monospace" font-size="11">RGB</text>
+                </g>
+                <path d="M 950 200 H 1150" stroke="rgba(20,36,40,0.12)" stroke-width="1"/>
+                <text x="1050" y="216" text-anchor="middle" fill="#142428" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">1 band</text>
+                <g transform="translate(6 0)">
+                <rect x="940" y="224" width="6" height="6" fill="#a2a2a2"/>
+                <rect x="946" y="224" width="6" height="6" fill="#b7b7b7"/>
+                <rect x="952" y="224" width="6" height="6" fill="#767676"/>
+                <rect x="958" y="224" width="6" height="6" fill="#777777"/>
+                <rect x="964" y="224" width="6" height="6" fill="#7a7a7a"/>
+                <rect x="970" y="224" width="6" height="6" fill="#414141"/>
+                <rect x="976" y="224" width="6" height="6" fill="#5e5e5e"/>
+                <rect x="982" y="224" width="6" height="6" fill="#444444"/>
+                <rect x="940" y="230" width="6" height="6" fill="#9d9d9d"/>
+                <rect x="946" y="230" width="6" height="6" fill="#717171"/>
+                <rect x="952" y="230" width="6" height="6" fill="#878787"/>
+                <rect x="958" y="230" width="6" height="6" fill="#9b9b9b"/>
+                <rect x="964" y="230" width="6" height="6" fill="#696969"/>
+                <rect x="970" y="230" width="6" height="6" fill="#818181"/>
+                <rect x="976" y="230" width="6" height="6" fill="#585858"/>
+                <rect x="982" y="230" width="6" height="6" fill="#7c7c7c"/>
+                <rect x="940" y="236" width="6" height="6" fill="#4d4d4d"/>
+                <rect x="946" y="236" width="6" height="6" fill="#6f6f6f"/>
+                <rect x="952" y="236" width="6" height="6" fill="#969696"/>
+                <rect x="958" y="236" width="6" height="6" fill="#787878"/>
+                <rect x="964" y="236" width="6" height="6" fill="#a1a1a1"/>
+                <rect x="970" y="236" width="6" height="6" fill="#7e7e7e"/>
+                <rect x="976" y="236" width="6" height="6" fill="#9d9d9d"/>
+                <rect x="982" y="236" width="6" height="6" fill="#6f6f6f"/>
+                <rect x="940" y="242" width="6" height="6" fill="#484848"/>
+                <rect x="946" y="242" width="6" height="6" fill="#717171"/>
+                <rect x="952" y="242" width="6" height="6" fill="#606060"/>
+                <rect x="958" y="242" width="6" height="6" fill="#9d9d9d"/>
+                <rect x="964" y="242" width="6" height="6" fill="#909090"/>
+                <rect x="970" y="242" width="6" height="6" fill="#bfbfbf"/>
+                <rect x="976" y="242" width="6" height="6" fill="#979797"/>
+                <rect x="982" y="242" width="6" height="6" fill="#a7a7a7"/>
+                <rect x="940" y="248" width="6" height="6" fill="#4e4e4e"/>
+                <rect x="946" y="248" width="6" height="6" fill="#343434"/>
+                <rect x="952" y="248" width="6" height="6" fill="#757575"/>
+                <rect x="958" y="248" width="6" height="6" fill="#787878"/>
+                <rect x="964" y="248" width="6" height="6" fill="#bebebe"/>
+                <rect x="970" y="248" width="6" height="6" fill="#aeaeae"/>
+                <rect x="976" y="248" width="6" height="6" fill="#cecece"/>
+                <rect x="982" y="248" width="6" height="6" fill="#d7d7d7"/>
+                <rect x="940" y="254" width="6" height="6" fill="#1c1c1c"/>
+                <rect x="946" y="254" width="6" height="6" fill="#4c4c4c"/>
+                <rect x="952" y="254" width="6" height="6" fill="#494949"/>
+                <rect x="958" y="254" width="6" height="6" fill="#989898"/>
+                <rect x="964" y="254" width="6" height="6" fill="#9b9b9b"/>
+                <rect x="970" y="254" width="6" height="6" fill="#d4d4d4"/>
+                <rect x="976" y="254" width="6" height="6" fill="#f5f5f5"/>
+                <rect x="982" y="254" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="940" y="260" width="6" height="6" fill="#444444"/>
+                <rect x="946" y="260" width="6" height="6" fill="#2a2a2a"/>
+                <rect x="952" y="260" width="6" height="6" fill="#6b6b6b"/>
+                <rect x="958" y="260" width="6" height="6" fill="#6e6e6e"/>
+                <rect x="964" y="260" width="6" height="6" fill="#b4b4b4"/>
+                <rect x="970" y="260" width="6" height="6" fill="#eaeaea"/>
+                <rect x="976" y="260" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="982" y="260" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="940" y="266" width="6" height="6" fill="#343434"/>
+                <rect x="946" y="266" width="6" height="6" fill="#5d5d5d"/>
+                <rect x="952" y="266" width="6" height="6" fill="#4c4c4c"/>
+                <rect x="958" y="266" width="6" height="6" fill="#888888"/>
+                <rect x="964" y="266" width="6" height="6" fill="#c2c2c2"/>
+                <rect x="970" y="266" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="976" y="266" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="982" y="266" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="940" y="224" width="48" height="48" fill="none" stroke="#c17a2e" stroke-width="1.5"/>
+                <path d="M 998 248 H 1084.4" stroke="#142428" stroke-width="1.5" fill="none" marker-end="url(#tg-arrow-ink-base)"/>
+                <linearGradient id="tg-gnuplot2" x1="0" x2="1" y1="0" y2="0"><stop offset="0.0" stop-color="#000000"/><stop offset="0.1" stop-color="#000066"/><stop offset="0.2" stop-color="#0000cc"/><stop offset="0.3" stop-color="#2800ff"/><stop offset="0.4" stop-color="#7800ff"/><stop offset="0.5" stop-color="#c729d6"/><stop offset="0.6" stop-color="#ff5ca3"/><stop offset="0.7" stop-color="#ff8f70"/><stop offset="0.8" stop-color="#ffc23d"/><stop offset="0.9" stop-color="#fff50a"/><stop offset="1.0" stop-color="#ffffff"/></linearGradient>
+                <rect x="1016" y="258" width="56" height="8" fill="url(#tg-gnuplot2)" stroke="#8a9a9e" stroke-width="0.5"/>
+                <text x="1016" y="277" fill="#4a6066" font-family="IBM Plex Mono, monospace" font-size="10.5">min</text>
+                <text x="1072" y="277" text-anchor="end" fill="#4a6066" font-family="IBM Plex Mono, monospace" font-size="10.5">max</text>
+                <rect x="1100" y="224" width="6" height="6" fill="#ff6f90"/>
+                <rect x="1106" y="224" width="6" height="6" fill="#ff9768"/>
+                <rect x="1112" y="224" width="6" height="6" fill="#aa16e9"/>
+                <rect x="1118" y="224" width="6" height="6" fill="#ac17e8"/>
+                <rect x="1124" y="224" width="6" height="6" fill="#b61ee1"/>
+                <rect x="1130" y="224" width="6" height="6" fill="#0200ff"/>
+                <rect x="1136" y="224" width="6" height="6" fill="#5e00ff"/>
+                <rect x="1142" y="224" width="6" height="6" fill="#0d00ff"/>
+                <rect x="1100" y="230" width="6" height="6" fill="#ff649b"/>
+                <rect x="1106" y="230" width="6" height="6" fill="#990bf4"/>
+                <rect x="1112" y="230" width="6" height="6" fill="#df38c7"/>
+                <rect x="1118" y="230" width="6" height="6" fill="#ff609f"/>
+                <rect x="1124" y="230" width="6" height="6" fill="#8000ff"/>
+                <rect x="1130" y="230" width="6" height="6" fill="#cd2cd3"/>
+                <rect x="1136" y="230" width="6" height="6" fill="#4c00ff"/>
+                <rect x="1142" y="230" width="6" height="6" fill="#bc22dd"/>
+                <rect x="1100" y="236" width="6" height="6" fill="#2800ff"/>
+                <rect x="1106" y="236" width="6" height="6" fill="#9408f7"/>
+                <rect x="1112" y="236" width="6" height="6" fill="#ff57a8"/>
+                <rect x="1118" y="236" width="6" height="6" fill="#b11be4"/>
+                <rect x="1124" y="236" width="6" height="6" fill="#ff6c93"/>
+                <rect x="1130" y="236" width="6" height="6" fill="#c427d8"/>
+                <rect x="1136" y="236" width="6" height="6" fill="#ff659a"/>
+                <rect x="1142" y="236" width="6" height="6" fill="#9408f7"/>
+                <rect x="1100" y="242" width="6" height="6" fill="#1900ff"/>
+                <rect x="1106" y="242" width="6" height="6" fill="#990bf4"/>
+                <rect x="1112" y="242" width="6" height="6" fill="#6400ff"/>
+                <rect x="1118" y="242" width="6" height="6" fill="#ff639c"/>
+                <rect x="1124" y="242" width="6" height="6" fill="#f949b6"/>
+                <rect x="1130" y="242" width="6" height="6" fill="#ffa857"/>
+                <rect x="1136" y="242" width="6" height="6" fill="#ff59a6"/>
+                <rect x="1142" y="242" width="6" height="6" fill="#ff7887"/>
+                <rect x="1100" y="248" width="6" height="6" fill="#2b00ff"/>
+                <rect x="1106" y="248" width="6" height="6" fill="#0000d0"/>
+                <rect x="1112" y="248" width="6" height="6" fill="#a714eb"/>
+                <rect x="1118" y="248" width="6" height="6" fill="#af19e6"/>
+                <rect x="1124" y="248" width="6" height="6" fill="#ffa659"/>
+                <rect x="1130" y="248" width="6" height="6" fill="#ff857a"/>
+                <rect x="1136" y="248" width="6" height="6" fill="#ffc639"/>
+                <rect x="1142" y="248" width="6" height="6" fill="#ffd827"/>
+                <rect x="1100" y="254" width="6" height="6" fill="#000071"/>
+                <rect x="1106" y="254" width="6" height="6" fill="#2500ff"/>
+                <rect x="1112" y="254" width="6" height="6" fill="#1d00ff"/>
+                <rect x="1118" y="254" width="6" height="6" fill="#ff59a6"/>
+                <rect x="1124" y="254" width="6" height="6" fill="#ff609f"/>
+                <rect x="1130" y="254" width="6" height="6" fill="#ffd32c"/>
+                <rect x="1136" y="254" width="6" height="6" fill="#ffff80"/>
+                <rect x="1142" y="254" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1100" y="260" width="6" height="6" fill="#0e00ff"/>
+                <rect x="1106" y="260" width="6" height="6" fill="#0000aa"/>
+                <rect x="1112" y="260" width="6" height="6" fill="#8800ff"/>
+                <rect x="1118" y="260" width="6" height="6" fill="#8f05fa"/>
+                <rect x="1124" y="260" width="6" height="6" fill="#ff916e"/>
+                <rect x="1130" y="260" width="6" height="6" fill="#fffe01"/>
+                <rect x="1136" y="260" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1142" y="260" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1100" y="266" width="6" height="6" fill="#0000d2"/>
+                <rect x="1106" y="266" width="6" height="6" fill="#5c00ff"/>
+                <rect x="1112" y="266" width="6" height="6" fill="#2600ff"/>
+                <rect x="1118" y="266" width="6" height="6" fill="#e23ac5"/>
+                <rect x="1124" y="266" width="6" height="6" fill="#ffad52"/>
+                <rect x="1130" y="266" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1136" y="266" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1142" y="266" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1100" y="224" width="48" height="48" fill="none" stroke="#c17a2e" stroke-width="1.5"/>
+                <text x="1124" y="286" text-anchor="middle" fill="#4a6066" font-family="IBM Plex Mono, monospace" font-size="11">gnuplot2</text>
+                </g>
+                <path d="M 950 298 H 1150" stroke="rgba(20,36,40,0.12)" stroke-width="1"/>
+                <text x="1050" y="314" text-anchor="middle" fill="#142428" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">encode</text>
+                <g transform="translate(12 0)">
+                <rect x="962" y="320" width="6" height="6" fill="#8fc9d0"/>
+                <rect x="968" y="320" width="6" height="6" fill="#d3ebec"/>
+                <rect x="974" y="320" width="6" height="6" fill="#d6eded"/>
+                <rect x="980" y="320" width="6" height="6" fill="#d1eaeb"/>
+                <rect x="986" y="320" width="6" height="6" fill="#d4ecec"/>
+                <rect x="992" y="320" width="6" height="6" fill="#b2dbde"/>
+                <rect x="998" y="320" width="6" height="6" fill="#99cfd4"/>
+                <rect x="1004" y="320" width="6" height="6" fill="#78bec6"/>
+                <rect x="962" y="326" width="6" height="6" fill="#dbeff0"/>
+                <rect x="968" y="326" width="6" height="6" fill="#daefef"/>
+                <rect x="974" y="326" width="6" height="6" fill="#bde0e3"/>
+                <rect x="980" y="326" width="6" height="6" fill="#84c4cb"/>
+                <rect x="986" y="326" width="6" height="6" fill="#cce8e9"/>
+                <rect x="992" y="326" width="6" height="6" fill="#cbe8e9"/>
+                <rect x="998" y="326" width="6" height="6" fill="#aed9dd"/>
+                <rect x="1004" y="326" width="6" height="6" fill="#b5dde0"/>
+                <rect x="962" y="332" width="6" height="6" fill="#b9dee1"/>
+                <rect x="968" y="332" width="6" height="6" fill="#d8eeee"/>
+                <rect x="974" y="332" width="6" height="6" fill="#dbeff0"/>
+                <rect x="980" y="332" width="6" height="6" fill="#a6d5d9"/>
+                <rect x="986" y="332" width="6" height="6" fill="#a9d6db"/>
+                <rect x="992" y="332" width="6" height="6" fill="#c8e6e8"/>
+                <rect x="998" y="332" width="6" height="6" fill="#cbe8e9"/>
+                <rect x="1004" y="332" width="6" height="6" fill="#cee9ea"/>
+                <rect x="962" y="338" width="6" height="6" fill="#83c4cb"/>
+                <rect x="968" y="338" width="6" height="6" fill="#a7d5da"/>
+                <rect x="974" y="338" width="6" height="6" fill="#c2e3e5"/>
+                <rect x="980" y="338" width="6" height="6" fill="#bfe1e4"/>
+                <rect x="986" y="338" width="6" height="6" fill="#daefef"/>
+                <rect x="992" y="338" width="6" height="6" fill="#98ced4"/>
+                <rect x="998" y="338" width="6" height="6" fill="#a8d6da"/>
+                <rect x="1004" y="338" width="6" height="6" fill="#c3e4e6"/>
+                <rect x="962" y="344" width="6" height="6" fill="#d0eaeb"/>
+                <rect x="968" y="344" width="6" height="6" fill="#aed9dd"/>
+                <rect x="974" y="344" width="6" height="6" fill="#cde9ea"/>
+                <rect x="980" y="344" width="6" height="6" fill="#d9eeef"/>
+                <rect x="986" y="344" width="6" height="6" fill="#93ccd1"/>
+                <rect x="992" y="344" width="6" height="6" fill="#d7edee"/>
+                <rect x="998" y="344" width="6" height="6" fill="#a2d3d8"/>
+                <rect x="1004" y="344" width="6" height="6" fill="#9cd0d5"/>
+                <rect x="962" y="350" width="6" height="6" fill="#c7e6e7"/>
+                <rect x="968" y="350" width="6" height="6" fill="#d2ebec"/>
+                <rect x="974" y="350" width="6" height="6" fill="#7cc0c8"/>
+                <rect x="980" y="350" width="6" height="6" fill="#c5e5e6"/>
+                <rect x="986" y="350" width="6" height="6" fill="#d5eced"/>
+                <rect x="992" y="350" width="6" height="6" fill="#7abfc7"/>
+                <rect x="998" y="350" width="6" height="6" fill="#9acfd4"/>
+                <rect x="1004" y="350" width="6" height="6" fill="#80c2ca"/>
+                <rect x="962" y="356" width="6" height="6" fill="#89c6cd"/>
+                <rect x="968" y="356" width="6" height="6" fill="#b3dcdf"/>
+                <rect x="974" y="356" width="6" height="6" fill="#c7e6e7"/>
+                <rect x="980" y="356" width="6" height="6" fill="#badfe2"/>
+                <rect x="986" y="356" width="6" height="6" fill="#cde9ea"/>
+                <rect x="992" y="356" width="6" height="6" fill="#93ccd1"/>
+                <rect x="998" y="356" width="6" height="6" fill="#d4ecec"/>
+                <rect x="1004" y="356" width="6" height="6" fill="#99cfd4"/>
+                <rect x="962" y="362" width="6" height="6" fill="#a8d6da"/>
+                <rect x="968" y="362" width="6" height="6" fill="#d7edee"/>
+                <rect x="974" y="362" width="6" height="6" fill="#aed9dd"/>
+                <rect x="980" y="362" width="6" height="6" fill="#d3ebec"/>
+                <rect x="986" y="362" width="6" height="6" fill="#aad7db"/>
+                <rect x="992" y="362" width="6" height="6" fill="#d9eeef"/>
+                <rect x="998" y="362" width="6" height="6" fill="#a0d2d7"/>
+                <rect x="1004" y="362" width="6" height="6" fill="#8ec9cf"/>
+                <rect x="962" y="320" width="48" height="48" fill="none" stroke="#c17a2e" stroke-width="1.5"/>
+                <text x="986" y="382" text-anchor="middle" fill="#142428" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">JPEG</text>
+                <text x="986" y="395" text-anchor="middle" fill="#4a6066" font-family="IBM Plex Mono, monospace" font-size="10.5">all pixels valid</text>
+                <text x="986" y="407" text-anchor="middle" fill="#4a6066" font-family="IBM Plex Mono, monospace" font-size="10.5">zoomed out</text>
+                <rect x="1066" y="320" width="6" height="6" fill="#8fc9d0"/>
+                <rect x="1072" y="320" width="6" height="6" fill="#d3ebec"/>
+                <rect x="1078" y="320" width="6" height="6" fill="#d6eded"/>
+                <rect x="1084" y="320" width="6" height="6" fill="#d1eaeb"/>
+                <rect x="1090" y="320" width="6" height="6" fill="#d4ecec"/>
+                <rect x="1096" y="320" width="6" height="6" fill="#b2dbde"/>
+                <rect x="1102" y="320" width="6" height="6" fill="#99cfd4"/>
+                <rect x="1108" y="320" width="6" height="6" fill="#78bec6"/>
+                <rect x="1066" y="326" width="6" height="6" fill="#dbeff0"/>
+                <rect x="1072" y="326" width="6" height="6" fill="#daefef"/>
+                <rect x="1078" y="326" width="6" height="6" fill="#bde0e3"/>
+                <rect x="1084" y="326" width="6" height="6" fill="#84c4cb"/>
+                <rect x="1090" y="326" width="6" height="6" fill="#cce8e9"/>
+                <rect x="1096" y="326" width="6" height="6" fill="#cbe8e9"/>
+                <rect x="1102" y="326" width="6" height="6" fill="#aed9dd"/>
+                <rect x="1108" y="326" width="6" height="6" fill="#b5dde0"/>
+                <rect x="1066" y="332" width="6" height="6" fill="#b9dee1"/>
+                <rect x="1072" y="332" width="6" height="6" fill="#d8eeee"/>
+                <rect x="1078" y="332" width="6" height="6" fill="#dbeff0"/>
+                <rect x="1084" y="332" width="6" height="6" fill="#a6d5d9"/>
+                <rect x="1090" y="332" width="6" height="6" fill="#a9d6db"/>
+                <rect x="1096" y="332" width="6" height="6" fill="#c8e6e8"/>
+                <rect x="1102" y="332" width="6" height="6" fill="#cbe8e9"/>
+                <rect x="1108" y="332" width="6" height="6" fill="#cee9ea"/>
+                <rect x="1066" y="338" width="6" height="6" fill="#83c4cb"/>
+                <rect x="1072" y="338" width="6" height="6" fill="#a7d5da"/>
+                <rect x="1078" y="338" width="6" height="6" fill="#c2e3e5"/>
+                <rect x="1084" y="338" width="6" height="6" fill="#bfe1e4"/>
+                <rect x="1090" y="338" width="6" height="6" fill="#daefef"/>
+                <rect x="1096" y="338" width="6" height="6" fill="#98ced4"/>
+                <rect x="1102" y="338" width="6" height="6" fill="#a8d6da"/>
+                <rect x="1108" y="338" width="6" height="6" fill="#c3e4e6"/>
+                <rect x="1066" y="344" width="6" height="6" fill="#d0eaeb"/>
+                <rect x="1072" y="344" width="6" height="6" fill="#aed9dd"/>
+                <rect x="1078" y="344" width="6" height="6" fill="#cde9ea"/>
+                <rect x="1084" y="344" width="6" height="6" fill="#d9eeef"/>
+                <rect x="1090" y="344" width="6" height="6" fill="#93ccd1"/>
+                <rect x="1096" y="344" width="6" height="6" fill="#d7edee"/>
+                <rect x="1102" y="344" width="6" height="6" fill="#a2d3d8"/>
+                <rect x="1108" y="344" width="6" height="6" fill="#9cd0d5"/>
+                <rect x="1066" y="350" width="6" height="6" fill="#c7e6e7"/>
+                <rect x="1072" y="350" width="6" height="6" fill="#d2ebec"/>
+                <rect x="1078" y="350" width="6" height="6" fill="#7cc0c8"/>
+                <rect x="1084" y="350" width="6" height="6" fill="#c5e5e6"/>
+                <rect x="1090" y="350" width="6" height="6" fill="#d5eced"/>
+                <rect x="1096" y="350" width="6" height="6" fill="#7abfc7"/>
+                <rect x="1102" y="350" width="6" height="6" fill="#9acfd4"/>
+                <rect x="1108" y="350" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1066" y="356" width="6" height="6" fill="#89c6cd"/>
+                <rect x="1072" y="356" width="6" height="6" fill="#b3dcdf"/>
+                <rect x="1078" y="356" width="6" height="6" fill="#c7e6e7"/>
+                <rect x="1084" y="356" width="6" height="6" fill="#badfe2"/>
+                <rect x="1090" y="356" width="6" height="6" fill="#cde9ea"/>
+                <rect x="1096" y="356" width="6" height="6" fill="#93ccd1"/>
+                <rect x="1102" y="356" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1108" y="356" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1066" y="362" width="6" height="6" fill="#a8d6da"/>
+                <rect x="1072" y="362" width="6" height="6" fill="#d7edee"/>
+                <rect x="1078" y="362" width="6" height="6" fill="#aed9dd"/>
+                <rect x="1084" y="362" width="6" height="6" fill="#d3ebec"/>
+                <rect x="1090" y="362" width="6" height="6" fill="#aad7db"/>
+                <rect x="1096" y="362" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1102" y="362" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1108" y="362" width="6" height="6" fill="url(#tg-checker-cell)"/>
+                <rect x="1066" y="320" width="48" height="48" fill="none" stroke="#c17a2e" stroke-width="1.5"/>
+                <text x="1090" y="382" text-anchor="middle" fill="#142428" font-family="IBM Plex Mono, monospace" font-size="11.5" font-weight="600">PNG + alpha</text>
+                <text x="1090" y="395" text-anchor="middle" fill="#4a6066" font-family="IBM Plex Mono, monospace" font-size="10.5">some no data</text>
+                <text x="1090" y="407" text-anchor="middle" fill="#4a6066" font-family="IBM Plex Mono, monospace" font-size="10.5">or zoomed in</text>
+                <text x="1038" y="348" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="12" font-weight="700">or</text>
+                </g>
+
+              </g>
+            </g>
+            <g class="tile-step-5">
+              <g>
+                <rect x="1220" y="40" width="260" height="382" rx="10" fill="#ffffff" stroke="rgba(20,36,40,0.12)" stroke-width="1.5"/>
+                <circle cx="1242" cy="62" r="11" fill="#156875"/>
+                <text x="1242" y="66.5" text-anchor="middle" fill="#ffffff" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600">5</text>
+                <text x="1350" y="67" text-anchor="middle" fill="#0a3d45" font-family="Bricolage Grotesque, Georgia, serif" font-size="15" font-weight="700">Back to QGIS</text>
+                <rect x="1267" y="98" width="166" height="141" rx="6" fill="#142428"/>
+                <rect x="1275" y="106" width="150" height="125" fill="#b8e4e8"/>
+                <clipPath id="tg-screen-clip"><rect x="1275" y="106" width="150" height="125"/></clipPath>
+                <g clip-path="url(#tg-screen-clip)">
+                <rect x="1270.15" y="103.82" width="8.00" height="8.00" fill="#9dd1d6"/>
+                <rect x="1278.10" y="103.82" width="8.00" height="8.00" fill="#aed9dd"/>
+                <rect x="1286.05" y="103.82" width="8.00" height="8.00" fill="#cde9ea"/>
+                <rect x="1294.00" y="103.82" width="8.00" height="8.00" fill="#dcf0f0"/>
+                <rect x="1301.95" y="103.82" width="8.00" height="8.00" fill="#d8eeee"/>
+                <rect x="1309.91" y="103.82" width="8.00" height="8.00" fill="#d4eced"/>
+                <rect x="1270.15" y="111.78" width="8.00" height="8.00" fill="#c7e5e7"/>
+                <rect x="1278.10" y="111.78" width="8.00" height="8.00" fill="#b9dfe1"/>
+                <rect x="1286.05" y="111.78" width="8.00" height="8.00" fill="#bbdfe2"/>
+                <rect x="1294.00" y="111.78" width="8.00" height="8.00" fill="#d0eaeb"/>
+                <rect x="1301.95" y="111.78" width="8.00" height="8.00" fill="#cbe7e9"/>
+                <rect x="1309.91" y="111.78" width="8.00" height="8.00" fill="#cae7e9"/>
+                <rect x="1270.15" y="119.73" width="8.00" height="8.00" fill="#d0eaeb"/>
+                <rect x="1278.10" y="119.73" width="8.00" height="8.00" fill="#c6e5e7"/>
+                <rect x="1286.05" y="119.73" width="8.00" height="8.00" fill="#bde1e3"/>
+                <rect x="1294.00" y="119.73" width="8.00" height="8.00" fill="#dcf0f0"/>
+                <rect x="1301.95" y="119.73" width="8.00" height="8.00" fill="#dbefef"/>
+                <rect x="1309.91" y="119.73" width="8.00" height="8.00" fill="#cbe7e9"/>
+                <rect x="1270.15" y="127.68" width="8.00" height="8.00" fill="#d2ebec"/>
+                <rect x="1278.10" y="127.68" width="8.00" height="8.00" fill="#d4eced"/>
+                <rect x="1286.05" y="127.68" width="8.00" height="8.00" fill="#d3ebec"/>
+                <rect x="1294.00" y="127.68" width="8.00" height="8.00" fill="#c8e6e8"/>
+                <rect x="1301.95" y="127.68" width="8.00" height="8.00" fill="#cde9ea"/>
+                <rect x="1309.91" y="127.68" width="8.00" height="8.00" fill="#d9efef"/>
+                <rect x="1270.15" y="135.63" width="8.00" height="8.00" fill="#dbeff0"/>
+                <rect x="1278.10" y="135.63" width="8.00" height="8.00" fill="#dbefef"/>
+                <rect x="1286.05" y="135.63" width="8.00" height="8.00" fill="#d2ebec"/>
+                <rect x="1294.00" y="135.63" width="8.00" height="8.00" fill="#c3e3e5"/>
+                <rect x="1301.95" y="135.63" width="8.00" height="8.00" fill="#c0e2e4"/>
+                <rect x="1309.91" y="135.63" width="8.00" height="8.00" fill="#d9efef"/>
+                <rect x="1270.15" y="143.58" width="8.00" height="8.00" fill="#d7edee"/>
+                <rect x="1278.10" y="143.58" width="8.00" height="8.00" fill="#dcf0f0"/>
+                <rect x="1286.05" y="143.58" width="8.00" height="8.00" fill="#dcf0f0"/>
+                <rect x="1294.00" y="143.58" width="8.00" height="8.00" fill="#bfe1e4"/>
+                <rect x="1301.95" y="143.58" width="8.00" height="8.00" fill="#d3ebec"/>
+                <rect x="1309.91" y="143.58" width="8.00" height="8.00" fill="#cae7e8"/>
+                <rect x="1317.86" y="103.82" width="8.00" height="8.00" fill="#a7d5da"/>
+                <rect x="1325.81" y="103.82" width="8.00" height="8.00" fill="#afd9dd"/>
+                <rect x="1333.76" y="103.82" width="8.00" height="8.00" fill="#b3dbdf"/>
+                <rect x="1341.71" y="103.82" width="8.00" height="8.00" fill="#b4dcdf"/>
+                <rect x="1349.67" y="103.82" width="8.00" height="8.00" fill="#c2e3e5"/>
+                <rect x="1357.62" y="103.82" width="8.00" height="8.00" fill="#abd7db"/>
+                <rect x="1365.57" y="103.82" width="8.00" height="8.00" fill="#a4d4d9"/>
+                <rect x="1373.52" y="103.82" width="8.00" height="8.00" fill="#96cdd3"/>
+                <rect x="1317.86" y="111.78" width="8.00" height="8.00" fill="#b4dcdf"/>
+                <rect x="1325.81" y="111.78" width="8.00" height="8.00" fill="#a2d3d8"/>
+                <rect x="1333.76" y="111.78" width="8.00" height="8.00" fill="#abd8dc"/>
+                <rect x="1341.71" y="111.78" width="8.00" height="8.00" fill="#a6d5d9"/>
+                <rect x="1349.67" y="111.78" width="8.00" height="8.00" fill="#9cd0d5"/>
+                <rect x="1357.62" y="111.78" width="8.00" height="8.00" fill="#acd8dc"/>
+                <rect x="1365.57" y="111.78" width="8.00" height="8.00" fill="#acd8dc"/>
+                <rect x="1373.52" y="111.78" width="8.00" height="8.00" fill="#a9d6db"/>
+                <rect x="1317.86" y="119.73" width="8.00" height="8.00" fill="#d5eded"/>
+                <rect x="1325.81" y="119.73" width="8.00" height="8.00" fill="#b8dee1"/>
+                <rect x="1333.76" y="119.73" width="8.00" height="8.00" fill="#95ccd2"/>
+                <rect x="1341.71" y="119.73" width="8.00" height="8.00" fill="#93cbd1"/>
+                <rect x="1349.67" y="119.73" width="8.00" height="8.00" fill="#a0d2d7"/>
+                <rect x="1357.62" y="119.73" width="8.00" height="8.00" fill="#a7d6da"/>
+                <rect x="1365.57" y="119.73" width="8.00" height="8.00" fill="#9fd1d6"/>
+                <rect x="1373.52" y="119.73" width="8.00" height="8.00" fill="#aad7db"/>
+                <rect x="1317.86" y="127.68" width="8.00" height="8.00" fill="#c6e5e7"/>
+                <rect x="1325.81" y="127.68" width="8.00" height="8.00" fill="#c0e2e4"/>
+                <rect x="1333.76" y="127.68" width="8.00" height="8.00" fill="#a8d6da"/>
+                <rect x="1341.71" y="127.68" width="8.00" height="8.00" fill="#82c3ca"/>
+                <rect x="1349.67" y="127.68" width="8.00" height="8.00" fill="#98ced3"/>
+                <rect x="1357.62" y="127.68" width="8.00" height="8.00" fill="#95cdd2"/>
+                <rect x="1365.57" y="127.68" width="8.00" height="8.00" fill="#a1d2d7"/>
+                <rect x="1373.52" y="127.68" width="8.00" height="8.00" fill="#b3dbdf"/>
+                <rect x="1317.86" y="135.63" width="8.00" height="8.00" fill="#d8eeee"/>
+                <rect x="1325.81" y="135.63" width="8.00" height="8.00" fill="#aed9dd"/>
+                <rect x="1333.76" y="135.63" width="8.00" height="8.00" fill="#a3d4d8"/>
+                <rect x="1341.71" y="135.63" width="8.00" height="8.00" fill="#85c4cb"/>
+                <rect x="1349.67" y="135.63" width="8.00" height="8.00" fill="#90cad0"/>
+                <rect x="1357.62" y="135.63" width="8.00" height="8.00" fill="#8bc7ce"/>
+                <rect x="1365.57" y="135.63" width="8.00" height="8.00" fill="#94ccd2"/>
+                <rect x="1373.52" y="135.63" width="8.00" height="8.00" fill="#94ccd2"/>
+                <rect x="1317.86" y="143.58" width="8.00" height="8.00" fill="#d6eded"/>
+                <rect x="1325.81" y="143.58" width="8.00" height="8.00" fill="#c3e3e5"/>
+                <rect x="1333.76" y="143.58" width="8.00" height="8.00" fill="#bde1e3"/>
+                <rect x="1341.71" y="143.58" width="8.00" height="8.00" fill="#9fd1d6"/>
+                <rect x="1349.67" y="143.58" width="8.00" height="8.00" fill="#88c6cd"/>
+                <rect x="1357.62" y="143.58" width="8.00" height="8.00" fill="#8ec9cf"/>
+                <rect x="1365.57" y="143.58" width="8.00" height="8.00" fill="#94ccd2"/>
+                <rect x="1373.52" y="143.58" width="8.00" height="8.00" fill="#9fd2d7"/>
+                <rect x="1381.47" y="103.82" width="8.00" height="8.00" fill="#b3dbdf"/>
+                <rect x="1389.43" y="103.82" width="8.00" height="8.00" fill="#9ed1d6"/>
+                <rect x="1397.38" y="103.82" width="8.00" height="8.00" fill="#cce8e9"/>
+                <rect x="1405.33" y="103.82" width="8.00" height="8.00" fill="#d8eeee"/>
+                <rect x="1413.28" y="103.82" width="8.00" height="8.00" fill="#d4eced"/>
+                <rect x="1421.23" y="103.82" width="8.00" height="8.00" fill="#b9dfe1"/>
+                <rect x="1381.47" y="111.78" width="8.00" height="8.00" fill="#a1d2d7"/>
+                <rect x="1389.43" y="111.78" width="8.00" height="8.00" fill="#b1dade"/>
+                <rect x="1397.38" y="111.78" width="8.00" height="8.00" fill="#b2dbde"/>
+                <rect x="1405.33" y="111.78" width="8.00" height="8.00" fill="#b9dfe1"/>
+                <rect x="1413.28" y="111.78" width="8.00" height="8.00" fill="#cce8e9"/>
+                <rect x="1421.23" y="111.78" width="8.00" height="8.00" fill="#d1eaeb"/>
+                <rect x="1381.47" y="119.73" width="8.00" height="8.00" fill="#abd8db"/>
+                <rect x="1389.43" y="119.73" width="8.00" height="8.00" fill="#9bcfd5"/>
+                <rect x="1397.38" y="119.73" width="8.00" height="8.00" fill="#b7dee1"/>
+                <rect x="1405.33" y="119.73" width="8.00" height="8.00" fill="#c7e5e7"/>
+                <rect x="1413.28" y="119.73" width="8.00" height="8.00" fill="#c9e7e8"/>
+                <rect x="1421.23" y="119.73" width="8.00" height="8.00" fill="#bee1e3"/>
+                <rect x="1381.47" y="127.68" width="8.00" height="8.00" fill="#9cd0d5"/>
+                <rect x="1389.43" y="127.68" width="8.00" height="8.00" fill="#98ced3"/>
+                <rect x="1397.38" y="127.68" width="8.00" height="8.00" fill="#a5d5d9"/>
+                <rect x="1405.33" y="127.68" width="8.00" height="8.00" fill="#acd8dc"/>
+                <rect x="1413.28" y="127.68" width="8.00" height="8.00" fill="#c4e4e6"/>
+                <rect x="1421.23" y="127.68" width="8.00" height="8.00" fill="#cee9ea"/>
+                <rect x="1381.47" y="135.63" width="8.00" height="8.00" fill="#9bd0d5"/>
+                <rect x="1389.43" y="135.63" width="8.00" height="8.00" fill="#a1d2d7"/>
+                <rect x="1397.38" y="135.63" width="8.00" height="8.00" fill="#a9d6db"/>
+                <rect x="1405.33" y="135.63" width="8.00" height="8.00" fill="#a0d2d7"/>
+                <rect x="1413.28" y="135.63" width="8.00" height="8.00" fill="#9fd1d6"/>
+                <rect x="1421.23" y="135.63" width="8.00" height="8.00" fill="#c4e4e6"/>
+                <rect x="1381.47" y="143.58" width="8.00" height="8.00" fill="#9dd1d6"/>
+                <rect x="1389.43" y="143.58" width="8.00" height="8.00" fill="#acd8dc"/>
+                <rect x="1397.38" y="143.58" width="8.00" height="8.00" fill="#aad7db"/>
+                <rect x="1405.33" y="143.58" width="8.00" height="8.00" fill="#a3d4d8"/>
+                <rect x="1413.28" y="143.58" width="8.00" height="8.00" fill="#aad7db"/>
+                <rect x="1421.23" y="143.58" width="8.00" height="8.00" fill="#b6dde0"/>
+                <rect x="1270.15" y="151.54" width="8.00" height="8.00" fill="#dcf0f0"/>
+                <rect x="1278.10" y="151.54" width="8.00" height="8.00" fill="#dcf0f0"/>
+                <rect x="1286.05" y="151.54" width="8.00" height="8.00" fill="#dcf0f0"/>
+                <rect x="1294.00" y="151.54" width="8.00" height="8.00" fill="#c2e3e5"/>
+                <rect x="1301.95" y="151.54" width="8.00" height="8.00" fill="#cde9ea"/>
+                <rect x="1309.91" y="151.54" width="8.00" height="8.00" fill="#cbe8e9"/>
+                <rect x="1270.15" y="159.49" width="8.00" height="8.00" fill="#daefef"/>
+                <rect x="1278.10" y="159.49" width="8.00" height="8.00" fill="#dcf0f0"/>
+                <rect x="1286.05" y="159.49" width="8.00" height="8.00" fill="#cfeaeb"/>
+                <rect x="1294.00" y="159.49" width="8.00" height="8.00" fill="#c5e5e6"/>
+                <rect x="1301.95" y="159.49" width="8.00" height="8.00" fill="#b5dde0"/>
+                <rect x="1309.91" y="159.49" width="8.00" height="8.00" fill="#aed9dd"/>
+                <rect x="1270.15" y="167.44" width="8.00" height="8.00" fill="#cae7e9"/>
+                <rect x="1278.10" y="167.44" width="8.00" height="8.00" fill="#d1ebec"/>
+                <rect x="1286.05" y="167.44" width="8.00" height="8.00" fill="#dcf0f0"/>
+                <rect x="1294.00" y="167.44" width="8.00" height="8.00" fill="#d2ebec"/>
+                <rect x="1301.95" y="167.44" width="8.00" height="8.00" fill="#bde1e3"/>
+                <rect x="1309.91" y="167.44" width="8.00" height="8.00" fill="#bfe1e4"/>
+                <rect x="1270.15" y="175.39" width="8.00" height="8.00" fill="#b4dcdf"/>
+                <rect x="1278.10" y="175.39" width="8.00" height="8.00" fill="#c2e3e5"/>
+                <rect x="1286.05" y="175.39" width="8.00" height="8.00" fill="#bfe2e4"/>
+                <rect x="1294.00" y="175.39" width="8.00" height="8.00" fill="#b7dee1"/>
+                <rect x="1301.95" y="175.39" width="8.00" height="8.00" fill="#c9e6e8"/>
+                <rect x="1309.91" y="175.39" width="8.00" height="8.00" fill="#a9d6db"/>
+                <rect x="1270.15" y="183.34" width="8.00" height="8.00" fill="#a8d6da"/>
+                <rect x="1278.10" y="183.34" width="8.00" height="8.00" fill="#b2dbde"/>
+                <rect x="1286.05" y="183.34" width="8.00" height="8.00" fill="#a7d6da"/>
+                <rect x="1294.00" y="183.34" width="8.00" height="8.00" fill="#c1e2e5"/>
+                <rect x="1301.95" y="183.34" width="8.00" height="8.00" fill="#b1dade"/>
+                <rect x="1309.91" y="183.34" width="8.00" height="8.00" fill="#a7d6da"/>
+                <rect x="1270.15" y="191.30" width="8.00" height="8.00" fill="#9acfd4"/>
+                <rect x="1278.10" y="191.30" width="8.00" height="8.00" fill="#a4d4d9"/>
+                <rect x="1286.05" y="191.30" width="8.00" height="8.00" fill="#9fd2d7"/>
+                <rect x="1294.00" y="191.30" width="8.00" height="8.00" fill="#a5d5d9"/>
+                <rect x="1301.95" y="191.30" width="8.00" height="8.00" fill="#a4d4d8"/>
+                <rect x="1309.91" y="191.30" width="8.00" height="8.00" fill="#b4dcdf"/>
+                <rect x="1270.15" y="199.25" width="8.00" height="8.00" fill="#97ced3"/>
+                <rect x="1278.10" y="199.25" width="8.00" height="8.00" fill="#96cdd3"/>
+                <rect x="1286.05" y="199.25" width="8.00" height="8.00" fill="#88c6cd"/>
+                <rect x="1294.00" y="199.25" width="8.00" height="8.00" fill="#91cad0"/>
+                <rect x="1301.95" y="199.25" width="8.00" height="8.00" fill="#b4dcdf"/>
+                <rect x="1309.91" y="199.25" width="8.00" height="8.00" fill="#b8dee1"/>
+                <rect x="1270.15" y="207.20" width="8.00" height="8.00" fill="#92cbd1"/>
+                <rect x="1278.10" y="207.20" width="8.00" height="8.00" fill="#95ccd2"/>
+                <rect x="1286.05" y="207.20" width="8.00" height="8.00" fill="#88c6cd"/>
+                <rect x="1294.00" y="207.20" width="8.00" height="8.00" fill="#7dc1c8"/>
+                <rect x="1301.95" y="207.20" width="8.00" height="8.00" fill="#a3d3d8"/>
+                <rect x="1309.91" y="207.20" width="8.00" height="8.00" fill="#afd9dd"/>
+                <rect x="1317.86" y="151.54" width="8.00" height="8.00" fill="#c4e4e6"/>
+                <rect x="1325.81" y="151.54" width="8.00" height="8.00" fill="#aed9dd"/>
+                <rect x="1333.76" y="151.54" width="8.00" height="8.00" fill="#bee1e3"/>
+                <rect x="1341.71" y="151.54" width="8.00" height="8.00" fill="#afdadd"/>
+                <rect x="1349.67" y="151.54" width="8.00" height="8.00" fill="#93ccd2"/>
+                <rect x="1357.62" y="151.54" width="8.00" height="8.00" fill="#94ccd2"/>
+                <rect x="1365.57" y="151.54" width="8.00" height="8.00" fill="#85c4cb"/>
+                <rect x="1373.52" y="151.54" width="8.00" height="8.00" fill="#97ced3"/>
+                <rect x="1317.86" y="159.49" width="8.00" height="8.00" fill="#bce0e3"/>
+                <rect x="1325.81" y="159.49" width="8.00" height="8.00" fill="#b1dbde"/>
+                <rect x="1333.76" y="159.49" width="8.00" height="8.00" fill="#c0e2e4"/>
+                <rect x="1341.71" y="159.49" width="8.00" height="8.00" fill="#b9dfe1"/>
+                <rect x="1349.67" y="159.49" width="8.00" height="8.00" fill="#a9d6da"/>
+                <rect x="1357.62" y="159.49" width="8.00" height="8.00" fill="#9cd0d5"/>
+                <rect x="1365.57" y="159.49" width="8.00" height="8.00" fill="#8dc8cf"/>
+                <rect x="1373.52" y="159.49" width="8.00" height="8.00" fill="#81c2ca"/>
+                <rect x="1317.86" y="167.44" width="8.00" height="8.00" fill="#a5d4d9"/>
+                <rect x="1325.81" y="167.44" width="8.00" height="8.00" fill="#b2dbde"/>
+                <rect x="1333.76" y="167.44" width="8.00" height="8.00" fill="#c4e4e6"/>
+                <rect x="1341.71" y="167.44" width="8.00" height="8.00" fill="#b1dbde"/>
+                <rect x="1349.67" y="167.44" width="8.00" height="8.00" fill="#a0d2d7"/>
+                <rect x="1357.62" y="167.44" width="8.00" height="8.00" fill="#a8d6da"/>
+                <rect x="1365.57" y="167.44" width="8.00" height="8.00" fill="#8ec9cf"/>
+                <rect x="1373.52" y="167.44" width="8.00" height="8.00" fill="#83c3ca"/>
+                <rect x="1317.86" y="175.39" width="8.00" height="8.00" fill="#a3d4d8"/>
+                <rect x="1325.81" y="175.39" width="8.00" height="8.00" fill="#9bd0d5"/>
+                <rect x="1333.76" y="175.39" width="8.00" height="8.00" fill="#bfe1e4"/>
+                <rect x="1341.71" y="175.39" width="8.00" height="8.00" fill="#b4dcdf"/>
+                <rect x="1349.67" y="175.39" width="8.00" height="8.00" fill="#b4dcdf"/>
+                <rect x="1357.62" y="175.39" width="8.00" height="8.00" fill="#9ed1d6"/>
+                <rect x="1365.57" y="175.39" width="8.00" height="8.00" fill="#a2d3d7"/>
+                <rect x="1373.52" y="175.39" width="8.00" height="8.00" fill="#96cdd3"/>
+                <rect x="1317.86" y="183.34" width="8.00" height="8.00" fill="#97cdd3"/>
+                <rect x="1325.81" y="183.34" width="8.00" height="8.00" fill="#a9d7db"/>
+                <rect x="1333.76" y="183.34" width="8.00" height="8.00" fill="#a1d2d7"/>
+                <rect x="1341.71" y="183.34" width="8.00" height="8.00" fill="#abd8dc"/>
+                <rect x="1349.67" y="183.34" width="8.00" height="8.00" fill="#abd7db"/>
+                <rect x="1357.62" y="183.34" width="8.00" height="8.00" fill="#b6dde0"/>
+                <rect x="1365.57" y="183.34" width="8.00" height="8.00" fill="#a6d5d9"/>
+                <rect x="1373.52" y="183.34" width="8.00" height="8.00" fill="#97ced3"/>
+                <rect x="1317.86" y="191.30" width="8.00" height="8.00" fill="#9dd0d5"/>
+                <rect x="1325.81" y="191.30" width="8.00" height="8.00" fill="#b2dbde"/>
+                <rect x="1333.76" y="191.30" width="8.00" height="8.00" fill="#aed9dd"/>
+                <rect x="1341.71" y="191.30" width="8.00" height="8.00" fill="#b9dee1"/>
+                <rect x="1349.67" y="191.30" width="8.00" height="8.00" fill="#c3e3e5"/>
+                <rect x="1357.62" y="191.30" width="8.00" height="8.00" fill="#bee1e3"/>
+                <rect x="1365.57" y="191.30" width="8.00" height="8.00" fill="#bbe0e2"/>
+                <rect x="1373.52" y="191.30" width="8.00" height="8.00" fill="#a5d4d9"/>
+                <rect x="1317.86" y="199.25" width="8.00" height="8.00" fill="#b3dbdf"/>
+                <rect x="1325.81" y="199.25" width="8.00" height="8.00" fill="#9ed1d6"/>
+                <rect x="1333.76" y="199.25" width="8.00" height="8.00" fill="#a2d3d7"/>
+                <rect x="1341.71" y="199.25" width="8.00" height="8.00" fill="#b4dcdf"/>
+                <rect x="1349.67" y="199.25" width="8.00" height="8.00" fill="#bce0e3"/>
+                <rect x="1357.62" y="199.25" width="8.00" height="8.00" fill="#c0e2e4"/>
+                <rect x="1365.57" y="199.25" width="8.00" height="8.00" fill="#c2e3e5"/>
+                <rect x="1373.52" y="199.25" width="8.00" height="8.00" fill="#b7dee0"/>
+                <rect x="1317.86" y="207.20" width="8.00" height="8.00" fill="#bbdfe2"/>
+                <rect x="1325.81" y="207.20" width="8.00" height="8.00" fill="#b2dbde"/>
+                <rect x="1333.76" y="207.20" width="8.00" height="8.00" fill="#b3dcdf"/>
+                <rect x="1341.71" y="207.20" width="8.00" height="8.00" fill="#9fd1d6"/>
+                <rect x="1349.67" y="207.20" width="8.00" height="8.00" fill="#add8dc"/>
+                <rect x="1357.62" y="207.20" width="8.00" height="8.00" fill="#c6e5e7"/>
+                <rect x="1365.57" y="207.20" width="8.00" height="8.00" fill="#add9dc"/>
+                <rect x="1373.52" y="207.20" width="8.00" height="8.00" fill="#b2dbde"/>
+                <rect x="1381.47" y="151.54" width="8.00" height="8.00" fill="#b0dade"/>
+                <rect x="1389.43" y="151.54" width="8.00" height="8.00" fill="#add8dc"/>
+                <rect x="1397.38" y="151.54" width="8.00" height="8.00" fill="#acd8dc"/>
+                <rect x="1405.33" y="151.54" width="8.00" height="8.00" fill="#98ced3"/>
+                <rect x="1413.28" y="151.54" width="8.00" height="8.00" fill="#a4d4d8"/>
+                <rect x="1421.23" y="151.54" width="8.00" height="8.00" fill="#a1d2d7"/>
+                <rect x="1381.47" y="159.49" width="8.00" height="8.00" fill="#90cad0"/>
+                <rect x="1389.43" y="159.49" width="8.00" height="8.00" fill="#9acfd4"/>
+                <rect x="1397.38" y="159.49" width="8.00" height="8.00" fill="#9dd1d6"/>
+                <rect x="1405.33" y="159.49" width="8.00" height="8.00" fill="#a7d6da"/>
+                <rect x="1413.28" y="159.49" width="8.00" height="8.00" fill="#8dc8cf"/>
+                <rect x="1421.23" y="159.49" width="8.00" height="8.00" fill="#9bd0d5"/>
+                <rect x="1381.47" y="167.44" width="8.00" height="8.00" fill="#96cdd3"/>
+                <rect x="1389.43" y="167.44" width="8.00" height="8.00" fill="#a7d6da"/>
+                <rect x="1397.38" y="167.44" width="8.00" height="8.00" fill="#afdadd"/>
+                <rect x="1405.33" y="167.44" width="8.00" height="8.00" fill="#a5d4d9"/>
+                <rect x="1413.28" y="167.44" width="8.00" height="8.00" fill="#95ccd2"/>
+                <rect x="1421.23" y="167.44" width="8.00" height="8.00" fill="#85c4cb"/>
+                <rect x="1381.47" y="175.39" width="8.00" height="8.00" fill="#81c2ca"/>
+                <rect x="1389.43" y="175.39" width="8.00" height="8.00" fill="#98ced3"/>
+                <rect x="1397.38" y="175.39" width="8.00" height="8.00" fill="#9acfd4"/>
+                <rect x="1405.33" y="175.39" width="8.00" height="8.00" fill="#8bc8ce"/>
+                <rect x="1413.28" y="175.39" width="8.00" height="8.00" fill="#8cc8cf"/>
+                <rect x="1421.23" y="175.39" width="8.00" height="8.00" fill="#92cbd1"/>
+                <rect x="1381.47" y="183.34" width="8.00" height="8.00" fill="#87c6cc"/>
+                <rect x="1389.43" y="183.34" width="8.00" height="8.00" fill="#79bfc7"/>
+                <rect x="1397.38" y="183.34" width="8.00" height="8.00" fill="#81c3ca"/>
+                <rect x="1405.33" y="183.34" width="8.00" height="8.00" fill="#9bd0d5"/>
+                <rect x="1413.28" y="183.34" width="8.00" height="8.00" fill="#93ccd1"/>
+                <rect x="1421.23" y="183.34" width="8.00" height="8.00" fill="#7cc0c8"/>
+                <rect x="1381.47" y="191.30" width="8.00" height="8.00" fill="#84c4cb"/>
+                <rect x="1389.43" y="191.30" width="8.00" height="8.00" fill="#78bec6"/>
+                <rect x="1397.38" y="191.30" width="8.00" height="8.00" fill="#89c7cd"/>
+                <rect x="1405.33" y="191.30" width="8.00" height="8.00" fill="#9dd0d6"/>
+                <rect x="1413.28" y="191.30" width="8.00" height="8.00" fill="#a1d3d7"/>
+                <rect x="1421.23" y="191.30" width="8.00" height="8.00" fill="#98ced3"/>
+                <rect x="1381.47" y="199.25" width="8.00" height="8.00" fill="#8ac7cd"/>
+                <rect x="1389.43" y="199.25" width="8.00" height="8.00" fill="#7abfc7"/>
+                <rect x="1397.38" y="199.25" width="8.00" height="8.00" fill="#88c6cd"/>
+                <rect x="1405.33" y="199.25" width="8.00" height="8.00" fill="#92cbd1"/>
+                <rect x="1413.28" y="199.25" width="8.00" height="8.00" fill="#85c5cc"/>
+                <rect x="1421.23" y="199.25" width="8.00" height="8.00" fill="#9bd0d5"/>
+                <rect x="1381.47" y="207.20" width="8.00" height="8.00" fill="#98ced3"/>
+                <rect x="1389.43" y="207.20" width="8.00" height="8.00" fill="#8cc8ce"/>
+                <rect x="1397.38" y="207.20" width="8.00" height="8.00" fill="#8ac7cd"/>
+                <rect x="1405.33" y="207.20" width="8.00" height="8.00" fill="#78bec6"/>
+                <rect x="1413.28" y="207.20" width="8.00" height="8.00" fill="#96cdd2"/>
+                <rect x="1421.23" y="207.20" width="8.00" height="8.00" fill="#9acfd4"/>
+                <rect x="1270.15" y="215.15" width="8.00" height="8.00" fill="#d6eded"/>
+                <rect x="1278.10" y="215.15" width="8.00" height="8.00" fill="#d1eaeb"/>
+                <rect x="1286.05" y="215.15" width="8.00" height="8.00" fill="#d4ecec"/>
+                <rect x="1294.00" y="215.15" width="8.00" height="8.00" fill="#b2dbde"/>
+                <rect x="1301.95" y="215.15" width="8.00" height="8.00" fill="#99cfd4"/>
+                <rect x="1309.91" y="215.15" width="8.00" height="8.00" fill="#78bec6"/>
+                <rect x="1270.15" y="223.10" width="8.00" height="8.00" fill="#bde0e3"/>
+                <rect x="1278.10" y="223.10" width="8.00" height="8.00" fill="#84c4cb"/>
+                <rect x="1286.05" y="223.10" width="8.00" height="8.00" fill="#cce8e9"/>
+                <rect x="1294.00" y="223.10" width="8.00" height="8.00" fill="#cbe8e9"/>
+                <rect x="1301.95" y="223.10" width="8.00" height="8.00" fill="#aed9dd"/>
+                <rect x="1309.91" y="223.10" width="8.00" height="8.00" fill="#b5dde0"/>
+                <rect x="1317.86" y="215.15" width="8.00" height="8.00" fill="#b0dadd"/>
+                <rect x="1325.81" y="215.15" width="8.00" height="8.00" fill="#a4d4d9"/>
+                <rect x="1333.76" y="215.15" width="8.00" height="8.00" fill="#b2dbde"/>
+                <rect x="1341.71" y="215.15" width="8.00" height="8.00" fill="#a5d5d9"/>
+                <rect x="1349.67" y="215.15" width="8.00" height="8.00" fill="#aad7db"/>
+                <rect x="1357.62" y="215.15" width="8.00" height="8.00" fill="#a4d4d8"/>
+                <rect x="1365.57" y="215.15" width="8.00" height="8.00" fill="#c3e3e5"/>
+                <rect x="1373.52" y="215.15" width="8.00" height="8.00" fill="#b8dee1"/>
+                <rect x="1317.86" y="223.10" width="8.00" height="8.00" fill="#acd8dc"/>
+                <rect x="1325.81" y="223.10" width="8.00" height="8.00" fill="#aed9dd"/>
+                <rect x="1333.76" y="223.10" width="8.00" height="8.00" fill="#b7dee1"/>
+                <rect x="1341.71" y="223.10" width="8.00" height="8.00" fill="#abd8db"/>
+                <rect x="1349.67" y="223.10" width="8.00" height="8.00" fill="#b0dade"/>
+                <rect x="1357.62" y="223.10" width="8.00" height="8.00" fill="#9cd0d5"/>
+                <rect x="1365.57" y="223.10" width="8.00" height="8.00" fill="#a4d4d9"/>
+                <rect x="1373.52" y="223.10" width="8.00" height="8.00" fill="#a9d6da"/>
+                <rect x="1381.47" y="215.15" width="8.00" height="8.00" fill="#9acfd4"/>
+                <rect x="1389.43" y="215.15" width="8.00" height="8.00" fill="#97ced3"/>
+                <rect x="1397.38" y="215.15" width="8.00" height="8.00" fill="#8fc9d0"/>
+                <rect x="1405.33" y="215.15" width="8.00" height="8.00" fill="#8dc8cf"/>
+                <rect x="1413.28" y="215.15" width="8.00" height="8.00" fill="#95ccd2"/>
+                <rect x="1421.23" y="215.15" width="8.00" height="8.00" fill="#94ccd2"/>
+                <rect x="1381.47" y="223.10" width="8.00" height="8.00" fill="#acd8dc"/>
+                <rect x="1389.43" y="223.10" width="8.00" height="8.00" fill="#95cdd2"/>
+                <rect x="1397.38" y="223.10" width="8.00" height="8.00" fill="#8bc8ce"/>
+                <rect x="1405.33" y="223.10" width="8.00" height="8.00" fill="#7abfc7"/>
+                <rect x="1413.28" y="223.10" width="8.00" height="8.00" fill="#82c3ca"/>
+                <rect x="1421.23" y="223.10" width="8.00" height="8.00" fill="#99ced4"/>
+                </g>
+                <path d="M 1317.9 106 V 215.2 M 1381.5 106 V 231 M 1275 151.5 H 1425 M 1317.9 215.2 H 1425" stroke="#156875" stroke-width="1" stroke-dasharray="3 2" fill="none"/>
+                <path d="M 1275 215.2 H 1317.9 V 231" stroke="#c17a2e" stroke-width="2" stroke-dasharray="3 2" fill="none"/>
+                <text x="1350" y="90" text-anchor="middle" fill="#142428" font-family="Figtree, system-ui, sans-serif" font-size="11.5" font-weight="700">map view</text>
+                <rect x="1342" y="239" width="16" height="11" fill="#142428"/>
+                <rect x="1320" y="250" width="60" height="5" rx="2.5" fill="#142428"/>
+                <text x="1350" y="278" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="12">9 requested tiles</text>
+                <text x="1350" y="294" text-anchor="middle" fill="#156875" font-family="IBM Plex Mono, monospace" font-size="12">stitched together</text>
+                <text x="1350" y="328" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">Tiles return via SSH tunnel. QGIS</text>
+                <text x="1350" y="345" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">caches the tiles, stitches them</text>
+                <text x="1350" y="362" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">together, and displays them in the</text>
+                <text x="1350" y="379" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">map view, reprojected to the</text>
+                <text x="1350" y="396" text-anchor="middle" fill="#4a6066" font-family="Figtree, system-ui, sans-serif" font-size="13">project CRS if needed.</text>
+              </g>
+            </g>
+            <g class="tile-step-arrows">
+              <path d="M 287 187 H 305" stroke="#156875" stroke-width="2.5" fill="none" marker-end="url(#tg-arrow-panel)"/>
+              <path d="M 587 187 H 605" stroke="#156875" stroke-width="2.5" fill="none" marker-end="url(#tg-arrow-panel)"/>
+              <path d="M 887 187 H 905" stroke="#156875" stroke-width="2.5" fill="none" marker-end="url(#tg-arrow-panel)"/>
+              <path d="M 1187 187 H 1205" stroke="#156875" stroke-width="2.5" fill="none" marker-end="url(#tg-arrow-panel)"/>
+            </g>
+
+          </svg>
+        </figure>
       </section>
 
-      <section class="section" id="start" aria-labelledby="start-title">
+      <section class="section" id="start" data-page aria-labelledby="start-title">
         <h2 id="start-title">Get started</h2>
         <div class="start-grid">
           <div>
@@ -200,24 +1550,64 @@
           </div>
           <div>
             <h3>Install</h3>
-            <p>Until RemoteRaster is in the QGIS plugin repository, clone it into QGIS's plugin folder. On macOS:</p>
-            <pre class="code-block"><code>cd ~/Library/Application\ Support/QGIS/QGIS3/profiles/default/python/plugins
-git clone https://github.com/lgordon99/remoteraster.git</code></pre>
-            <p class="small">On Windows the folder is <code>%APPDATA%\QGIS\QGIS3\profiles\default\python\plugins</code>, and on Linux <code>~/.local/share/QGIS/QGIS3/profiles/default/python/plugins</code>. Then enable RemoteRaster under <em>Plugins → Manage and Install Plugins → Installed</em>.</p>
+            <p>Until RemoteRaster is in the QGIS plugin repository, install it from its code:</p>
+            <ol class="install-steps">
+              <li>
+                <h4>Get the code</h4>
+                <p>
+                  <a class="btn btn-primary" href="https://github.com/lgordon99/remoteraster/archive/main.zip" rel="noopener"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>Download ZIP</a>
+                </p>
+                <p>Or clone with Git:</p>
+                <pre class="code-block"><code>git clone https://github.com/lgordon99/remoteraster.git</code></pre>
+              </li>
+              <li>
+                <h4>Link it into the QGIS plugins folder</h4>
+                <p>Open a terminal (Terminal on macOS and Linux, PowerShell on Windows). Replace <code>PATH_TO_REMOTERASTER</code> with the path to the RemoteRaster code, absolute or relative to your current folder, before running the commands below. Write <code>$HOME/...</code> rather than <code>~/...</code>, since <code>~</code> isn't expanded inside quotes.</p>
+                <p>The commands turn the path into an absolute one first: a link stores its target as typed, and a relative one would be read from the plugins folder, giving a broken link. A path that doesn't exist stops the commands before a link is made. Running them again, e.g. after downloading the code to a new folder, replaces an existing link; after a <code>git pull</code> in the same folder, nothing needs relinking.</p>
+
+                <div class="os-blocks">
+                  <div class="os-block">
+                    <h5>macOS</h5>
+                    <pre class="code-block"><code>if [ -d "$HOME/Library/Application Support/QGIS/QGIS4" ]; then qgisDir=QGIS4; else qgisDir=QGIS3; fi
+mkdir -p "$HOME/Library/Application Support/QGIS/$qgisDir/profiles/default/python/plugins"
+target="$(cd "PATH_TO_REMOTERASTER" &amp;&amp; pwd)" &amp;&amp; ln -sfn "$target" "$HOME/Library/Application Support/QGIS/$qgisDir/profiles/default/python/plugins/remoteraster"</code></pre>
+                  </div>
+                  <div class="os-block">
+                    <h5>Linux</h5>
+                    <pre class="code-block"><code>if [ -d "$HOME/.local/share/QGIS/QGIS4" ]; then qgisDir=QGIS4; else qgisDir=QGIS3; fi
+mkdir -p "$HOME/.local/share/QGIS/$qgisDir/profiles/default/python/plugins"
+target="$(cd "PATH_TO_REMOTERASTER" &amp;&amp; pwd)" &amp;&amp; ln -sfn "$target" "$HOME/.local/share/QGIS/$qgisDir/profiles/default/python/plugins/remoteraster"</code></pre>
+                  </div>
+                  <div class="os-block">
+                    <h5>Windows</h5>
+                    <pre class="code-block"><code>$qgisDir = if (Test-Path "$env:APPDATA\QGIS\QGIS4") { "QGIS4" } else { "QGIS3" }
+New-Item -ItemType Directory -Force -Path "$env:APPDATA\QGIS\$qgisDir\profiles\default\python\plugins"
+$link = "$env:APPDATA\QGIS\$qgisDir\profiles\default\python\plugins\remoteraster"
+$target = (Resolve-Path "PATH_TO_REMOTERASTER" -ErrorAction Stop).Path
+if (Test-Path $link) { (Get-Item $link).Delete() }
+New-Item -ItemType Junction -Path $link -Target $target</code></pre>
+                  </div>
+                </div>
+              </li>
+              <li>
+                <h4>Enable RemoteRaster in QGIS</h4>
+                <p>Open <strong>Plugins → Manage and Install Plugins → Installed</strong> and enable <strong>RemoteRaster</strong>.</p>
+              </li>
+            </ol>
           </div>
         </div>
 
         <ol class="howto">
           <li><strong>Log in.</strong> Click the RemoteRaster toolbar button, enter your username and the cluster's login node (<code>host</code> or <code>host:port</code>), and answer any password or code prompts.</li>
           <li><strong>Choose a working folder</strong> on the cluster, once. Copies and mosaics are kept there, so a scratch file system is a good choice.</li>
-          <li><strong>Add rasters.</strong> Browse to TIFFs or zip files of TIFFs. Keep them separate, or merge them into one mosaic. TIFFs without a no data value prompt you to choose one from a preview.</li>
+          <li><strong>Add rasters.</strong> Browse to TIFFs or zip files of TIFFs. Keep them separate, or merge them into one mosaic. TIFFs without a no data value or an alpha band prompt you to choose one from a preview.</li>
           <li><strong>Explore.</strong> Right-click a layer to zoom to it, set its no data value on the cluster, or add a data layer with the original pixels.</li>
         </ol>
       </section>
 
-      <section class="section" id="nodata" aria-labelledby="nodata-title">
+      <section class="section" id="nodata" data-page aria-labelledby="nodata-title">
         <h2 id="nodata-title">No data, the way imagery means it</h2>
-        <p class="lede">Many orthomosaics fill the area around the image with 0 or 255 without saying so. RemoteRaster lets you choose each TIFF's value before its copy or mosaic is made, so overviews are built once and leave the fill out.</p>
+        <p class="lede">Many orthomosaics fill the area around the image with 0 or 255 without saying so. RemoteRaster lets you choose each TIFF's no data value before its copy or mosaic is made, so overviews are built once and leave the fill out.</p>
         <div class="nodata-grid">
           <div class="pixel-rule" role="group" aria-label="Example with no data value 0">
             <p class="pixel-rule-title">No data value: <code>0</code></p>
@@ -231,14 +1621,14 @@ git clone https://github.com/lgordon99/remoteraster.git</code></pre>
             </div>
           </div>
           <div>
-            <p>A pixel is no data only when <strong>every band</strong> equals the value, so dark shadows and bright roofs that touch 0 or 255 in one band stay visible.</p>
-            <p>In a mosaic, each TIFF keeps its own value, so TIFFs that overlap never mix bands. The mosaic's value is the most common one, and gaps between TIFFs get it too.</p>
-            <p>The preview window starts each TIFF at its declared value or at a fill it finds along the edges. Changing a mosaic's value later takes seconds.</p>
+            <p>A pixel is no data only when <strong>every band</strong> equals the no data value, so dark shadows and bright roofs that touch 0 or 255 in one band stay visible.</p>
+            <p>In a mosaic, each TIFF keeps its own no data value, so TIFFs that overlap never mix bands. The mosaic itself declares no no data value: a mask marks where any TIFF has data, so a real pixel that happens to equal another TIFF's fill still shows.</p>
+            <p>The preview window starts each TIFF at its declared no data value or at a fill it finds along the edges. A mosaic has no no data value of its own to change; to change one TIFF's no data value, add the mosaic again (its copies are reused).</p>
           </div>
         </div>
       </section>
 
-      <section class="section" id="details" aria-labelledby="details-title">
+      <section class="section" id="details" data-page aria-labelledby="details-title">
         <h2 id="details-title">Details</h2>
         <div class="details">
           <details>
@@ -247,31 +1637,32 @@ git clone https://github.com/lgordon99/remoteraster.git</code></pre>
             <ul>
               <li><code>cogs/&lt;hash&gt;_&lt;name&gt;.tif</code>: copies, named after their original's full path, so any project reuses them and names never collide. Each copy records its original's size and modification time, so a changed original is copied again.</li>
               <li><code>mosaics/&lt;name&gt;.vrt</code>: mosaics, with a folder of one small wrapper VRT per TIFF.</li>
-              <li><code>.remoteraster/</code>: scripts and job files.</li>
+              <li><code>extracted/</code>: TIFFs taken out of zip files while their copies are made. It's empty once they're done.</li>
+              <li><code>code/</code>: scripts and job files.</li>
             </ul>
             <p>Your original TIFFs and their folders are never modified.</p>
           </details>
           <details>
             <summary>Jobs and resources</summary>
-            <p>Each copy is a Slurm job with 16 CPUs, 8 GB and a 2-hour limit. Copies run in parallel, and building overviews reads ahead of GDAL, which helps a lot on network file systems. Previews use 4 CPUs, and the tile server 1 CPU and 4 GB. Jobs go to the cluster's default partition. Disconnecting, unloading the plugin or quitting QGIS cancels them.</p>
+            <p>Each copy is a Slurm job with 16 CPUs, 8 GB and a 2-hour limit. Copies run in parallel, and building overviews reads ahead of GDAL, which helps a lot on network file systems. Previews use 4 CPUs, and the tile server 4 CPUs and 4 GB. Each job is submitted to every partition that would take it, and starts in whichever has room first. Disconnecting, unloading the plugin or quitting QGIS cancels them.</p>
           </details>
           <details>
             <summary>Mosaics</summary>
             <p>A mosaic is a GDAL VRT. Its TIFFs must share a CRS, band count and data type, and be north-up. It uses the finest resolution among them, and where TIFFs overlap, the later one in name order wins wherever it has data. Zoomed-out views read each TIFF's own overviews.</p>
-            <p>TIFFs that are already cloud-optimized and are plain files, or stored uncompressed in a zip, are used in place, so they must stay where they are. TIFFs in compressed zips are converted straight from the zip.</p>
+            <p>TIFFs that are already cloud-optimized and not inside a zip are used in place, so they must stay where they are. TIFFs in zips are always copied: each is extracted first, and one that's already cloud-optimized becomes the copy as it is.</p>
           </details>
           <details>
             <summary>How rasters are drawn</summary>
-            <p>Rasters with three or more bands are shown as RGB from bands 1–3, and others as band 1 with the gnuplot2 color map. Right-click a layer and choose <strong>Choose bands...</strong> to show other bands, such as 4, 3, 2 for false color. Rasters with four or more bands that aren't just RGB and alpha ask for their bands when they're added. Bands that aren't 8-bit are each stretched between their minimum and maximum. Each layer's maximum zoom matches the raster's resolution, and QGIS enlarges tiles beyond it.</p>
+            <p>Rasters with three or more bands are shown as RGB from bands 1–3, and others as band 1 with the gnuplot2 color map. Right-click a layer and choose <strong>Choose bands...</strong> to show other bands, such as 4, 3, 2 for false color. Rasters whose bands to show aren't clear ask for them when they're added: four or more bands that aren't red, green, blue and alpha, three bands not marked as red, green and blue, or two bands where the second isn't alpha. Bands that aren't 8-bit are each stretched between their minimum and maximum. Zoomed in past the raster's resolution, its pixels show as sharp squares.</p>
           </details>
           <details>
             <summary>Security</summary>
-            <p>The gateway listens only on your own computer. File and tile URLs carry a secret token, and the tile server, whose port other cluster users could reach, only answers requests that carry it.</p>
+            <p>The gateway listens only on your own computer and answers only requests that carry its secret token, so other programs and web pages open in your browser can't use it. File and tile URLs carry the token too, and the tile server, whose port other cluster users could reach, only answers requests that carry it.</p>
           </details>
         </div>
       </section>
 
-      <section class="section" aria-labelledby="next-title">
+      <section class="section" aria-labelledby="next-title" data-home>
         <h2 id="next-title">What's next</h2>
         <ul class="roadmap">
           <li><strong>Machines without a scheduler.</strong> Running the tile server and tasks directly over SSH, for lab workstations and cloud VMs.</li>
@@ -289,15 +1680,15 @@ git clone https://github.com/lgordon99/remoteraster.git</code></pre>
           <img src="assets/img/icon.svg" width="64" height="64" alt="">
           <strong>RemoteRaster</strong>
         </div>
-        <p>QGIS plugin for viewing rasters on Slurm clusters. Author: Lucia Gordon.</p>
+        <p>QGIS plugin for viewing rasters on Slurm clusters. Author: Lucia Gordon. Released under the <a href="https://github.com/lgordon99/remoteraster/blob/main/LICENSE">MIT License</a>.</p>
       </div>
       <div>
         <p class="footer-heading"><strong>Cite</strong></p>
-        <p class="cite">Gordon, L. RemoteRaster: Viewing Large Rasters on Slurm Clusters in QGIS. <a href="https://github.com/lgordon99/remoteraster">github.com/lgordon99/remoteraster</a></p>
+        <p class="cite">Gordon, L. RemoteRaster: Streaming Large Rasters from Slurm Clusters to QGIS. <a href="https://github.com/lgordon99/remoteraster">github.com/lgordon99/remoteraster</a></p>
       </div>
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=1"></script>
+  <script src="assets/js/main.js?v=3"></script>
 </body>
 </html>

@@ -668,8 +668,8 @@ h3 {
 /* —— Get started —— */
 .start-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: 2.5rem;
+  grid-template-columns: minmax(0, 1fr); /* one column: the install commands are long */
+  gap: 2rem;
   margin-bottom: 2rem;
 }
 
@@ -693,6 +693,78 @@ h3 {
   width: 1.1rem;
   height: 1.1rem;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%232f7d5b'/%3E%3Cpath d='M6.5 12.5l3.5 3.5 7.5-8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Install steps: numbered, joined by a line, with a block of commands for each operating system */
+ol.install-steps {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  counter-reset: install;
+}
+
+.install-steps > li {
+  position: relative;
+  padding: 0 0 1.5rem 2.6rem;
+  border-left: 2px solid var(--line);
+  margin-left: 0.95rem;
+}
+
+.install-steps > li:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+
+.install-steps > li::before {
+  counter-increment: install;
+  content: counter(install);
+  position: absolute;
+  left: -1.05rem;
+  top: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.4rem;
+  background: var(--green-800);
+  color: white;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: grid;
+  place-items: center;
+}
+
+.install-steps > li:nth-child(even)::before {
+  background: var(--blue-600);
+}
+
+.install-steps h4 {
+  margin: 0.2rem 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.install-steps p {
+  margin: 0 0 0.7rem;
+}
+
+.os-blocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* long commands scroll inside their block rather than widening the column */
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.install-steps > li,
+.os-block {
+  min-width: 0;
+}
+
+.os-block h5 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--green-800);
 }
 
 .code-block-wrap,
@@ -866,6 +938,87 @@ details li {
   gap: 0.6rem;
 }
 
+/* —— Motivation —— */
+.sub-heading {
+  margin: 2.25rem 0 0.9rem;
+  font-size: 1.35rem;
+}
+
+.gap-list {
+  padding-left: 1.2rem;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+  max-width: 52rem;
+}
+
+.related {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.related-card {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--line);
+  border-left: 4px solid #c9a46a;
+  border-radius: 1rem;
+  padding: 1.3rem 1.4rem;
+}
+
+.related-card h4 {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  line-height: 1.2;
+  margin: 0 0 0.25rem;
+}
+
+.related-card p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.96rem;
+}
+
+.related-card .related-tools {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--green-800);
+  margin-bottom: 0.6rem;
+}
+
+.differs {
+  max-width: 52rem;
+  margin-top: 1rem;
+}
+
+.differs + .note {
+  max-width: 52rem;
+  margin-top: 1.25rem;
+}
+
+/* —— Tabs: with JavaScript, the home page shows the [data-home] sections and each menu item one [data-page] section —— */
+.js [data-page] {
+  display: none;
+}
+
+.js [data-page].is-current {
+  display: block;
+  border-top: none;
+  padding-top: 2.5rem;
+  min-height: calc(100vh - var(--nav-h) - 12rem);
+}
+
+.js.on-page [data-home] {
+  display: none;
+}
+
+.nav-links a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
+}
+
 /* —— Footer —— */
 .site-footer {
   border-top: 1px solid var(--line);
@@ -905,6 +1058,53 @@ details li {
   font-size: 0.9rem;
 }
 
+/* —— Tile diagram —— */
+.tile-diagram-title {
+  margin: 2.5rem 0 0.5rem;
+}
+
+.tile-diagram {
+  margin: 1.5rem 0 1.25rem;
+  padding: 0;
+  background: transparent;
+  border: none;
+  overflow-x: auto;
+}
+
+.tile-diagram svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 42rem;
+  height: auto;
+}
+
+.tile-diagram svg > g {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.tile-diagram.tile-geometry svg { min-width: 52rem; }
+.tile-diagram.is-visible .tile-step-1 { transition-delay: 0.05s; }
+.tile-diagram.is-visible .tile-step-2 { transition-delay: 0.12s; }
+.tile-diagram.is-visible .tile-step-3 { transition-delay: 0.19s; }
+.tile-diagram.is-visible .tile-step-4 { transition-delay: 0.26s; }
+.tile-diagram.is-visible .tile-step-5 { transition-delay: 0.33s; }
+.tile-diagram.is-visible .tile-step-arrows { transition-delay: 0.4s; }
+
+.tile-diagram.is-visible svg > g {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-diagram svg > g {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* —— Reveal on scroll —— */
 .js .feature,
 .js .flow-step,
@@ -927,7 +1127,8 @@ details li {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .features {
+  .features,
+  .related {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -986,6 +1187,7 @@ details li {
 
   .compare,
   .features,
+  .related,
   .flow,
   .footer-inner {
     grid-template-columns: minmax(0, 1fr);

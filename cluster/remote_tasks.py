@@ -15,8 +15,11 @@ import sys
 import traceback
 
 # GDAL's default cache is a share of the machine's RAM, which can exceed the job's memory limit: a quarter of the job's memory, at most 2 GB
-memory_mb = int(os.environ.get('SLURM_MEM_PER_NODE') or os.environ.get('RR_MEMORY_MB') or 2048)
+memory_mb = int(os.environ.get('SLURM_MEM_PER_NODE') or os.environ.get('REMOTERASTER_MEMORY_MB') or 2048)
 os.environ.setdefault('GDAL_CACHEMAX', str(max(256, min(2048, memory_mb // 4))))
+# TIFFs are read without sidecar files (.ovr, .msk, .aux.xml), as the tile server reads them: e.g. the mosaic check doesn't count overviews only
+# in a .ovr, which the tile server wouldn't use. Also saves listing big folders on network file systems
+os.environ.setdefault('GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR')
 
 INLINE_RESULT_BYTES = 64_000 # larger results go to a file (see main)
 
@@ -26,7 +29,7 @@ def emit(message):
 def main():
     module_name, task, args_path = sys.argv[1], sys.argv[2], sys.argv[3]
 
-    if os.environ.get('SLURM_JOB_ID'): # logged by the plugin
+    if os.environ.get('SLURM_JOB_ID'): # logged by the plugin, and cancelled by the gateway on logout
         emit({'job_id': os.environ['SLURM_JOB_ID'], 'compute_node': os.environ.get('SLURMD_NODENAME')})
 
     with open(args_path) as f:
