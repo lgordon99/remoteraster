@@ -2,9 +2,9 @@
 
 A QGIS plugin for viewing large rasters stored on a Slurm cluster without downloading them.
 
-You log in to the cluster over SSH, browse its folders, and add TIFFs, VRTs, or zip files of TIFFs, to the map. Each raster is shown as a tile layer. The tiles are rendered on the cluster, next to the data, so only screen-sized images cross the network. This keeps viewing fast even over slow connections, such as from Europe to a cluster in Boston.
+You log in to the cluster over SSH, browse its folders, and add TIFFs, VRTs, or zip files of TIFFs, to the map. Each raster is shown as a tile layer. The tiles are rendered on the cluster, next to the data, so only screen-sized images cross the network. This keeps viewing fast even over slow connections.
 
-> **Note:** RemoteRaster is still in development (0.1.0). If something doesn't work, please [open an issue](https://github.com/lgordon99/remoteraster/issues) (see [Reporting problems](#reporting-problems)). It needs a Slurm cluster; support for machines without a scheduler is planned.
+> **Note:** RemoteRaster is still in development (0.1.0). If something doesn't work, please [open an issue](https://github.com/lgordon99/remoteraster/issues) (see [Reporting problems](#reporting-problems)).
 
 ## Requirements
 
@@ -12,17 +12,47 @@ You log in to the cluster over SSH, browse its folders, and add TIFFs, VRTs, or 
 - SSH access to a Linux cluster with Slurm (`sbatch`, `srun`, `squeue`). Login works with SSH keys (including the SSH agent), passwords, and keyboard-interactive prompts such as two-factor codes.
 - Internet access on the cluster's login node, the first time only. RemoteRaster downloads a standalone Python and its packages into `~/.remoteraster_runtime` on the cluster.
 
-Nothing has to be installed by hand. On first use, the plugin also sets up its local gateway's Python environment in `~/.remoteraster_runtime` on your computer.
+Besides RemoteRaster itself (see [Installing](#installing)), nothing has to be installed by hand. On first use, the plugin also sets up its local gateway's Python environment in `~/.remoteraster_runtime` on your computer.
 
-## Installing a test version
+## Installing
 
-RemoteRaster isn't in the QGIS plugin repository yet. If you were sent a zip file (`remoteraster-<version>.zip`):
+1. **Get the code:** [download it as a zip](https://github.com/lgordon99/remoteraster/archive/main.zip) and unzip it, or clone it with Git:
+   ```bash
+   git clone https://github.com/lgordon99/remoteraster.git
+   ```
+2. **Link it into QGIS's plugins folder:** open a terminal (Terminal on macOS and Linux, PowerShell on Windows) and run the commands for your system below. First replace `PATH_TO_REMOTERASTER` with the path to the code, absolute or relative to your current folder (write `$HOME/...` rather than `~/...`, since `~` isn't expanded inside quotes).
 
-1. In QGIS, open **Plugins → Manage and Install Plugins… → Install from ZIP**, choose the zip, and click **Install Plugin**.
-2. Click the RemoteRaster toolbar button and follow [Using it](#using-it).
-3. The first login takes a few minutes longer: your computer downloads the gateway's Python environment, and the cluster's login node downloads its own into `~/.remoteraster_runtime`. Both need internet access, that time only.
+   The commands turn the path into an absolute one first: a link stores its target as typed, and a relative one would be read from the plugins folder, giving a broken link. A path that doesn't exist stops the commands before a link is made. Running them again, e.g. after downloading the code to a new folder, replaces an existing link; after a `git pull` in the same folder, nothing needs relinking.
 
-For a newer version, install its zip the same way; it replaces the old one.
+   macOS:
+   ```bash
+   if [ -d "$HOME/Library/Application Support/QGIS/QGIS4" ]; then qgisDir=QGIS4; else qgisDir=QGIS3; fi
+   mkdir -p "$HOME/Library/Application Support/QGIS/$qgisDir/profiles/default/python/plugins"
+   target="$(cd "PATH_TO_REMOTERASTER" && pwd)" && ln -sfn "$target" "$HOME/Library/Application Support/QGIS/$qgisDir/profiles/default/python/plugins/remoteraster"
+   ```
+
+   Linux:
+   ```bash
+   if [ -d "$HOME/.local/share/QGIS/QGIS4" ]; then qgisDir=QGIS4; else qgisDir=QGIS3; fi
+   mkdir -p "$HOME/.local/share/QGIS/$qgisDir/profiles/default/python/plugins"
+   target="$(cd "PATH_TO_REMOTERASTER" && pwd)" && ln -sfn "$target" "$HOME/.local/share/QGIS/$qgisDir/profiles/default/python/plugins/remoteraster"
+   ```
+
+   Windows (PowerShell):
+   ```powershell
+   $qgisDir = if (Test-Path "$env:APPDATA\QGIS\QGIS4") { "QGIS4" } else { "QGIS3" }
+   New-Item -ItemType Directory -Force -Path "$env:APPDATA\QGIS\$qgisDir\profiles\default\python\plugins"
+   $link = "$env:APPDATA\QGIS\$qgisDir\profiles\default\python\plugins\remoteraster"
+   $target = (Resolve-Path "PATH_TO_REMOTERASTER" -ErrorAction Stop).Path
+   if (Test-Path $link) { (Get-Item $link).Delete() }
+   New-Item -ItemType Junction -Path $link -Target $target
+   ```
+3. **Enable it:** restart QGIS, open **Plugins → Manage and Install Plugins… → Installed**, and check **RemoteRaster**.
+4. Click the RemoteRaster toolbar button and follow [Using it](#using-it). The first login takes a few minutes longer: your computer downloads the gateway's Python environment, and the cluster's login node downloads its own into `~/.remoteraster_runtime`. Both need internet access, that time only.
+
+**Updating:** with Git, run `git pull` in the code's folder and restart QGIS. With a downloaded zip, download it again and link the new folder (step 2).
+
+**From a zip of the plugin:** if you were sent `remoteraster-<version>.zip` (made by `tools/build_zip.py`), install it instead with **Plugins → Manage and Install Plugins… → Install from ZIP**. A newer zip installed the same way replaces the old one. Don't use **Install from ZIP** for GitHub's zip of the code: its folder is named `remoteraster-main`, not `remoteraster`, and QGIS would install the plugin under that name.
 
 ### Reporting problems
 
@@ -109,31 +139,7 @@ Right-click a RemoteRaster layer for:
 
 ## Development
 
-Link the repository into QGIS's plugin folder. Replace `PATH_TO_REMOTERASTER` with the path to the repository, absolute or relative to your current folder (write `$HOME/...` rather than `~/...`, since `~` isn't expanded inside quotes). The commands turn it into an absolute path first: a link stores its target as typed, and a relative one would be read from the plugins folder, giving a broken link. A path that doesn't exist stops the commands before a link is made. Running them again, e.g. after downloading the code to a new folder, replaces an existing link; after a `git pull` in the same folder, nothing needs relinking.
-
-macOS:
-```bash
-if [ -d "$HOME/Library/Application Support/QGIS/QGIS4" ]; then qgisDir=QGIS4; else qgisDir=QGIS3; fi
-mkdir -p "$HOME/Library/Application Support/QGIS/$qgisDir/profiles/default/python/plugins"
-target="$(cd "PATH_TO_REMOTERASTER" && pwd)" && ln -sfn "$target" "$HOME/Library/Application Support/QGIS/$qgisDir/profiles/default/python/plugins/remoteraster"
-```
-
-Linux:
-```bash
-if [ -d "$HOME/.local/share/QGIS/QGIS4" ]; then qgisDir=QGIS4; else qgisDir=QGIS3; fi
-mkdir -p "$HOME/.local/share/QGIS/$qgisDir/profiles/default/python/plugins"
-target="$(cd "PATH_TO_REMOTERASTER" && pwd)" && ln -sfn "$target" "$HOME/.local/share/QGIS/$qgisDir/profiles/default/python/plugins/remoteraster"
-```
-
-Windows (PowerShell):
-```powershell
-$qgisDir = if (Test-Path "$env:APPDATA\QGIS\QGIS4") { "QGIS4" } else { "QGIS3" }
-New-Item -ItemType Directory -Force -Path "$env:APPDATA\QGIS\$qgisDir\profiles\default\python\plugins"
-$link = "$env:APPDATA\QGIS\$qgisDir\profiles\default\python\plugins\remoteraster"
-$target = (Resolve-Path "PATH_TO_REMOTERASTER" -ErrorAction Stop).Path
-if (Test-Path $link) { (Get-Item $link).Delete() }
-New-Item -ItemType Junction -Path $link -Target $target
-```
+Clone the repository and link it into QGIS's plugins folder as in [Installing](#installing), so QGIS runs your working copy; reload the plugin (e.g. with the Plugin Reloader plugin) or restart QGIS after a change.
 
 To make a zip for testers, run `python tools/build_zip.py`. It writes `dist/remoteraster-<version>.zip` with only the plugin's files (no `.git`, `docs/`, `CLAUDE.md` or caches), using the files as they are on disk. Raise `version` in `metadata.txt` for each new zip.
 
